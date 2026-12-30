@@ -1,41 +1,45 @@
 # Air75 Codex Light
 
-在 Mac 上用 NuPhy Air75 V2 的左侧灯条显示 Codex 任务状态。通过蓝牙连接，保留原厂固件。
-
-有任务运行时，左侧灯条每 1.4 秒在大写提示色和原有灯效之间切换。最后一个任务完成或中断后恢复原灯效。开启 Caps Lock 时，大写提示优先。程序只写指示灯，不切换系统大小写。
+让 NuPhy Air75 V2 的左侧灯条显示 Codex 任务状态。使用蓝牙和原厂固件，空闲时保留键盘原来的灯效。
 
 ## 使用
 
-从 [Releases](https://github.com/sunpm/air75-codex-light/releases/latest) 下载 Apple 芯片版，解压后在终端进入解压目录。
+1. 从 [Releases](https://github.com/sunpm/air75-codex-light/releases/latest) 下载 `air75-macos-arm64.zip` 并解压。
+2. 打开 **Air75 Codex Light.app**，点击菜单栏的键盘图标。
+3. 为每个状态选择灯效。点击行尾的播放键在键盘上预览，选择自动保存。
 
-```sh
-./air75 demo
-./air75 watch
-```
+| 状态 | 默认灯效 | 可选灯效 |
+| --- | --- | --- |
+| 工作中 | 慢闪 | 慢闪、快闪、常亮、不提示 |
+| 等待回复 | 快闪 | 慢闪、快闪、常亮、不提示 |
+| 已完成 | 闪 3 次 | 闪 1、3、5 次或不提示 |
+| 失败或中断 | 闪 5 次 | 闪 1、3、5 次或不提示 |
 
-`demo` 闪三次。运行 `watch` 后保持终端开启，按 `Ctrl+C` 停止。直接运行 `./air75` 也会开始监听。
+有多个会话时，等待回复优先。最后一个任务结束后播放一次结束提示，然后恢复原灯效。大写锁定开启时保留大写提示。灯条颜色由键盘固件决定，详见[蓝牙灯光控制范围](Bluetooth.md)。
+
+## 命令行
+
+命令行工具可独立运行。使用它监听任务前先退出菜单栏应用，避免两边同时控制键盘。
 
 | 命令 | 用途 |
 | --- | --- |
-| `./air75 status` | 查看系统 Caps Lock 状态和键盘指示灯值 |
+| `./air75 watch` | 监听 Codex，按 Ctrl+C 停止 |
+| `./air75 demo` | 闪三次 |
+| `./air75 status` | 查看系统 Caps Lock 状态和指示灯值 |
 | `./air75 on` | 显示大写提示色 |
-| `./air75 off` | 交还给原有灯效和大写状态 |
-
-如果闪烁不明显，用 `Fn + M + ←` 切到常亮，再用 `Fn + M + →` 选择与大写提示色反差较大的底色。详见[蓝牙灯光控制范围](Bluetooth.md)。
+| `./air75 off` | 恢复键盘原有灯效和大写提示 |
 
 ## 兼容性
 
-- 适用于蓝牙名称为 `NuPhy Air75 V2-1`、`-2` 或 `-3` 的键盘。预编译版面向 Apple 芯片 Mac，最低部署目标为 macOS 13。
-- 程序以只读方式打开 `$CODEX_HOME/state_5.sqlite`，默认目录为 `~/.codex`。它从本地会话文件匹配 `task_started`、`task_complete` 和 `turn_aborted`，不上传会话数据。
-- 启动时检查最近一分钟更新过的会话，此后跟踪有更新的会话。更早开始的任务要等会话再次更新才会显示。等待输入时也可能被计为运行中。Codex 本地存储格式变化可能影响识别。
+- Apple 芯片 Mac，最低部署目标为 macOS 13。应用使用本地签名，未经 Apple 公证。
+- 蓝牙键盘名称须为 `NuPhy Air75 V2-1`、`NuPhy Air75 V2-2` 或 `NuPhy Air75 V2-3`。
+- 程序以只读方式打开 `$CODEX_HOME/state_5.sqlite` 和本地会话记录，默认目录为 `~/.codex`，不上传会话数据。启动时检查最近一分钟更新过的会话，其他会话在下一次更新后识别。
+- 等待回复依据 Codex 提问工具和用户回复识别。失败或中断依据明确的任务失败或中断事件识别。未写入会话记录的权限弹窗或错误无法检测。Codex 本地存储格式变化可能影响识别。
 
-## 从源码编译
+## 打包
 
-安装 Xcode 命令行工具后执行以下命令。
+安装 Xcode 命令行工具后运行 `./package.sh`，产物位于 `dist/air75-macos-arm64.zip`。
 
-```sh
-swiftc -O Air75.swift -o air75
-./air75 status
-```
+[GitHub Actions](https://github.com/sunpm/air75-codex-light/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时打包。推送 `v*` 标签时自动发布到 Releases。
 
 指示灯写入部分参考 [capslight](https://github.com/insolowetrust/capslight)，保留其 [MIT 许可](LICENSE-capslight)。
