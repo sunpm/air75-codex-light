@@ -25,6 +25,7 @@ final class SettingsController: NSTabViewController {
     private let hardwareStatus = NSTextField(labelWithString: "")
     private let permission = NSButton(title: "开启输入监控…", target: nil, action: nil)
     private let accessLink = NSButton(title: "打开系统设置…", target: nil, action: nil)
+    private let inputPanel = InputMonitoringPanel()
     private var buttons = [NSButton]()
 
     override func viewDidLoad() {
@@ -226,6 +227,7 @@ final class SettingsController: NSTabViewController {
     func refresh(product: String?, allowed: Bool, hasSessions: Bool) {
         refreshKeys()
         device.update(product: product, allowed: allowed)
+        if allowed && inputPanel.isVisible { inputPanel.close() }
         permission.isHidden = allowed
         hardwareStatus.isHidden = !allowed
         hardwareStatus.stringValue = product == nil ? "键盘未连接" :
@@ -264,10 +266,15 @@ final class SettingsController: NSTabViewController {
     }
 
     @objc private func openPrivacy() {
-        if IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeUnknown {
+        let access = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent)
+        if access == kIOHIDAccessTypeUnknown {
             IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
         }
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!)
+        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!
+        NSWorkspace.shared.open(url, configuration: .init()) { [weak self] settings, _ in
+            guard access != kIOHIDAccessTypeGranted, let settings else { return }
+            DispatchQueue.main.async { self?.inputPanel.follow(settings) }
+        }
     }
 
     @objc private func revealApp() {
