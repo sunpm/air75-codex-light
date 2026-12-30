@@ -6,45 +6,90 @@ let light = player.light
 
 class MenuApp: NSObject, NSApplicationDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
-    private let settings = SettingsController()
+    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 476, height: 290), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    private let history = KeyHistory()
+    private lazy var settings = SettingsController(history: history)
     private let sessions = Sessions()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let button = item.button!
-        button.image = NSImage(systemSymbolName: "keyboard", accessibilityDescription: "Air75 灯效设置")
-        button.target = self
-        button.action = #selector(showSettings)
-        window.title = "Air75 Codex Light"
+        button.image = menuIcon()
+        let menu = NSMenu()
+        let preferences = menu.addItem(withTitle: "偏好设置…", action: #selector(showSettings), keyEquivalent: ",")
+        preferences.image = NSImage(systemSymbolName: "gauge", accessibilityDescription: nil)
+        preferences.target = self
+        menu.addItem(.separator())
+        let quit = menu.addItem(withTitle: "退出", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.image = NSImage(systemSymbolName: "escape", accessibilityDescription: nil)
+        quit.target = NSApp
+        item.menu = menu
+        window.title = "偏好设置"
+        window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
         window.contentViewController = settings
-        window.setContentSize(settings.view.fittingSize)
+        window.setContentSize(settings.tabViewItems[0].viewController!.preferredContentSize)
         window.center()
-        settings.preview = { player.play($0, preview: true) }
-        settings.changed = { if player.phase == $0 { player.applySettings() } }
-        showSettings()
-        if light.device != nil && IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeUnknown {
-            IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
-        }
+        history.changed = { [weak self] in self?.settings.refreshKeys() }
+        settings.monitoringChanged = { [weak self] in self?.updateMonitoring() }
+        player.display = { [weak self] in self?.settings.lightChanged() }
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let launchedAtLogin = event?.eventID == kAEOpenApplication &&
+            event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         poll()
+        if !launchedAtLogin { showSettings() }
+        NotificationCenter.default.addObserver(self, selector: #selector(visibilityChanged),
+                                               name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.history.flush() }
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.poll() }
     }
 
-    private func poll() {
-        let connected = light.device != nil
-        let allowed = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
-        settings.canPreview = connected && allowed
-        if !connected {
-            settings.device.stringValue = "键盘未连接"
-        } else if !allowed {
-            settings.device.stringValue = "请在系统设置中开启输入监控"
-        } else {
-            settings.device.stringValue = "Air75 V2"
+    private func menuIcon() -> NSImage {
+        let icon = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
+            NSColor.black.setStroke()
+            let frame = NSBezierPath(roundedRect: NSRect(x: 3.75, y: 1.75, width: 15, height: 14.5), xRadius: 3.5, yRadius: 3.5)
+            frame.lineWidth = 1.5
+            frame.stroke()
+            let mark = NSBezierPath()
+            mark.lineWidth = 1.8
+            mark.lineCapStyle = .round
+            mark.lineJoinStyle = .round
+            mark.move(to: NSPoint(x: 1, y: 6))
+            mark.line(to: NSPoint(x: 1, y: 12))
+            mark.move(to: NSPoint(x: 7.5, y: 12))
+            mark.line(to: NSPoint(x: 10.5, y: 9))
+            mark.line(to: NSPoint(x: 7.5, y: 6))
+            mark.move(to: NSPoint(x: 12, y: 6))
+            mark.line(to: NSPoint(x: 15, y: 6))
+            mark.stroke()
+            return true
         }
-        let next = sessions?.poll()
-        player.update(settings.canPreview ? next : nil)
-        let current = settings.canPreview ? player.phase : next
-        settings.status.stringValue = sessions == nil ? "无法读取会话" : (current?.title ?? "空闲")
+        icon.isTemplate = true
+        icon.accessibilityDescription = "Air75 Codex Light"
+        return icon
+    }
+
+    private func poll() {
+        let product = light.product
+        let allowed = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+        player.hardwareEnabled = product != nil && allowed
+        history.checkDate()
+        updateMonitoring()
+        player.update(sessions?.poll())
+        settings.refresh(product: product, allowed: allowed, hasSessions: sessions != nil)
+    }
+
+    private func updateMonitoring() {
+        let enabled = player.hardwareEnabled && (history.background || settings.showingKeys)
+        if !light.monitorKeys(enabled ? history.receive : nil) { history.releaseKeys() }
+    }
+
+    @objc private func visibilityChanged() {
+        updateMonitoring()
+        settings.refreshKeys()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        settings.refreshLogin()
     }
 
     @objc private func showSettings() {
@@ -58,6 +103,8 @@ class MenuApp: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        _ = light.monitorKeys(nil)
+        history.flush()
         player.stop()
     }
 }
@@ -84,7 +131,7 @@ func watch() -> Never {
     exit(0)
 }
 
-if Bundle.main.bundleIdentifier == "com.sunpm.air75-codex-light" {
+if Bundle.main.bundleURL.pathExtension == "app" {
     let app = NSApplication.shared
     let menu = MenuApp()
     app.delegate = menu

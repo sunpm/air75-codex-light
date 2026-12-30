@@ -42,8 +42,22 @@ enum Effect: String {
 final class LightPlayer {
     let light = AirLight()
     private var timer: Timer?
-    private var lit = false
-    private var previewing = false
+    var hardwareEnabled = true {
+        didSet {
+            guard hardwareEnabled != oldValue, lit else { return }
+            if hardwareEnabled { write(true) } else { light.set(false) }
+        }
+    }
+    private(set) var writeFailed = false
+    private(set) var lit = false
+    private(set) var preview: Phase?
+    var display: () -> Void = {}
+
+    private func write(_ value: Bool) {
+        lit = value
+        if hardwareEnabled { writeFailed = !light.set(value) }
+        display()
+    }
     private(set) var phase: Phase?
     var didChange: () -> Void = {}
 
@@ -52,7 +66,7 @@ final class LightPlayer {
         if next == nil && (phase == .completed || phase == .stopped) { return }
         guard phase != next else { return }
         phase = next
-        if !previewing { play(next?.effect ?? .none) }
+        if preview == nil { play(next?.effect ?? .none) }
         didChange()
     }
 
@@ -63,29 +77,28 @@ final class LightPlayer {
     func stop() {
         timer?.invalidate()
         timer = nil
-        if lit { light.set(false) }
-        lit = false
+        if lit { write(false) }
     }
 
-    func play(_ effect: Effect, preview: Bool = false) {
+    func play(_ effect: Effect, for selected: Phase? = nil) {
         stop()
-        previewing = preview
+        preview = selected
+        let temporary = selected != nil
         let interval: Double
         let count: Int?
         switch effect {
         case .none:
             finish()
             return
-        case .steady: interval = 2; count = preview ? 1 : nil
-        case .slow: interval = 1.4; count = preview ? 2 : nil
-        case .fast: interval = 0.35; count = preview ? 4 : nil
+        case .steady: interval = 2; count = temporary ? 1 : nil
+        case .slow: interval = 1.4; count = temporary ? 2 : nil
+        case .fast: interval = 0.35; count = temporary ? 4 : nil
         case .once: interval = 0.35; count = 1
         case .three: interval = 0.35; count = 3
         case .five: interval = 0.35; count = 5
         }
-        lit = true
-        light.set(true)
-        if effect == .steady && !preview { return }
+        write(true)
+        if effect == .steady && !temporary { return }
         var flashes = 1
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             guard let self else { return }
@@ -93,8 +106,7 @@ final class LightPlayer {
                 self.finish()
                 return
             }
-            self.lit.toggle()
-            self.light.set(self.lit)
+            self.write(!self.lit)
             if self.lit { flashes += 1 }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -103,8 +115,9 @@ final class LightPlayer {
 
     private func finish() {
         stop()
-        if previewing {
-            previewing = false
+        if preview != nil {
+            preview = nil
+            display()
             applySettings()
         } else if phase == .completed || phase == .stopped {
             phase = nil
