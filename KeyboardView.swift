@@ -26,6 +26,15 @@ private extension NSColor {
                   blue: CGFloat(rgb & 255) / 255, alpha: 1)
     }
 
+    // Choose the ink with the higher WCAG contrast against the sRGB key face.
+    var contrastingInk: NSColor {
+        func linear(_ value: CGFloat) -> CGFloat {
+            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        let luminance = 0.2126 * linear(redComponent) + 0.7152 * linear(greenComponent) + 0.0722 * linear(blueComponent)
+        return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? .black : .white
+    }
+
     func shade(_ amount: CGFloat) -> NSColor {
         blended(withFraction: abs(amount), of: amount < 0 ? .black : .white)!
     }
@@ -40,6 +49,10 @@ final class KeyboardView: NSView {
     init(width: CGFloat) {
         self.width = width
         super.init(frame: .zero)
+        focusRingType = .exterior
+        setAccessibilityElement(true)
+        setAccessibilityRole(.image)
+        setAccessibilityLabel("实时按键")
     }
 
     required init?(coder: NSCoder) { nil }
@@ -52,12 +65,13 @@ final class KeyboardView: NSView {
     override var isFlipped: Bool { true }
 
     // Device view and LED preview share the same geometry and printed legends.
+    private static let rowPitch: CGFloat = 49.5
     private static let layout: [(cap: Cap, rect: NSRect)] = rows.enumerated().flatMap { row, keys in
         var x: CGFloat = 32
         return keys.map { cap in
             let width = cap.units * 49
             defer { x += width }
-            return (cap, NSRect(x: x + 1.1, y: 40 + CGFloat(row) * 49.5, width: width - 2.2, height: 47.8))
+            return (cap, NSRect(x: x + 1.1, y: 40 + CGFloat(row) * rowPitch, width: width - 2.2, height: 47.8))
         }
     }
 
@@ -68,12 +82,34 @@ final class KeyboardView: NSView {
         didSet {
             artwork = nil
             needsDisplay = true
-            hovered = nil
-            updateSummary()
+            focused = nil
+            setAccessibilityRole(heatmap ? .group : .image)
+            setAccessibilityLabel(heatmap ? "按键热力图" : "实时按键")
+            setAccessibilityChildren(heatmap ? keyElements : [])
+            setAccessibilityValue(nil)
+            if heatmap { updateKeyElements() }
         }
     }
     var summaryChanged: ((String, Bool) -> Void)?
     private var hovered: Int?
+    private var focused: Int? {
+        didSet {
+            hovered = nil
+            noteFocusRingMaskChanged()
+            updateSummary()
+        }
+    }
+    private lazy var keyElements = Self.layout.map { key in
+        let element = NSAccessibilityElement()
+        element.setAccessibilityRole(.staticText)
+        element.setAccessibilityParent(self)
+        element.setAccessibilityLabel(key.cap.title)
+        // The artwork is flipped, but accessibility uses the parent's lower-left origin.
+        var frame = key.rect.applying(artworkTransform)
+        frame.origin.y = bounds.height - frame.maxY
+        element.setAccessibilityFrameInParentSpace(frame)
+        return element
+    }
     private var pressed = Set<Int>()
     private var counts = [Int: Int]()
     private var tracking: NSTrackingArea?
@@ -82,14 +118,76 @@ final class KeyboardView: NSView {
         if self.pressed != pressed {
             self.pressed = pressed
             needsDisplay = true
+            if !heatmap {
+                let names = Self.layout.filter { pressed.contains($0.cap.usage) }.map { $0.cap.title }
+                setAccessibilityValue(names.joined(separator: " + "))
+            }
         }
         guard self.counts != counts else { return }
+        let previous = self.counts
         self.counts = counts
         if heatmap {
+            updateKeyElements(previous: previous)
             artwork = nil
             needsDisplay = true
         }
         updateSummary()
+    }
+
+    private var artworkTransform: CGAffineTransform {
+        CGAffineTransform(scaleX: bounds.width / 848, y: bounds.height / 376)
+    }
+
+    private func updateKeyElements(previous: [Int: Int]? = nil) {
+        for (key, element) in zip(Self.layout, keyElements) {
+            let usage = key.cap.usage
+            if let previous, previous[usage] == counts[usage] { continue }
+            element.setAccessibilityValue(usage == 0 ? "不单独上报" : "\(counts[usage, default: 0]) 次")
+        }
+    }
+
+    override var acceptsFirstResponder: Bool { heatmap }
+
+    override func becomeFirstResponder() -> Bool {
+        guard heatmap else { return false }
+        focused = 0
+        return true
+    }
+
+    override func resignFirstResponder() -> Bool {
+        focused = nil
+        return true
+    }
+
+    override var focusRingMaskBounds: NSRect {
+        guard let focused else { return .zero }
+        return Self.layout[focused].rect.applying(artworkTransform)
+    }
+
+    override func drawFocusRingMask() {
+        NSBezierPath(roundedRect: focusRingMaskBounds, xRadius: 4, yRadius: 4).fill()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard let focused else { super.keyDown(with: event); return }
+        if event.charactersIgnoringModifiers == "\u{1b}" {
+            window?.makeFirstResponder(nil)
+            return
+        }
+        let keys = Self.layout
+        let current = keys[focused].rect
+        switch event.specialKey {
+        case .leftArrow: self.focused = max(0, focused - 1)
+        case .rightArrow: self.focused = min(keys.count - 1, focused + 1)
+        case .upArrow, .downArrow:
+            let y = current.midY + (event.specialKey == .upArrow ? -Self.rowPitch : Self.rowPitch)
+            // Staggered rows and wide keycaps need the nearest horizontal center.
+            let row = keys.indices.filter { abs(keys[$0].rect.midY - y) < 1 }
+            self.focused = row.min {
+                abs(keys[$0].rect.midX - current.midX) < abs(keys[$1].rect.midX - current.midX)
+            } ?? focused
+        default: super.keyDown(with: event); return
+        }
     }
 
     override func updateTrackingAreas() {
@@ -101,24 +199,37 @@ final class KeyboardView: NSView {
         tracking = area
     }
 
+    private func keyIndex(at event: NSEvent) -> Int? {
+        let point = convert(event.locationInWindow, from: nil).applying(artworkTransform.inverted())
+        return Self.layout.firstIndex { $0.rect.contains(point) }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard heatmap, let index = keyIndex(at: event) else { super.mouseDown(with: event); return }
+        window?.makeFirstResponder(self)
+        focused = index
+    }
+
     override func mouseMoved(with event: NSEvent) {
         guard heatmap else { return }
-        let p = convert(event.locationInWindow, from: nil)
-        let point = NSPoint(x: p.x * 848 / bounds.width, y: p.y * 376 / bounds.height)
-        let key = Self.layout.first { $0.rect.contains(point) }?.cap.usage
+        let key = keyIndex(at: event)
         guard hovered != key else { return }
         hovered = key
         updateSummary()
     }
 
     override func mouseExited(with event: NSEvent) {
+        guard heatmap else { return }
         hovered = nil
         updateSummary()
     }
 
     private func updateSummary() {
-        if let hovered, let key = Self.layout.first(where: { $0.cap.usage == hovered })?.cap {
-            let text = hovered == 0 ? "Fn · 不单独上报" : "\(key.title) · \(counts[hovered, default: 0]) 次"
+        guard heatmap else { return }
+        if let index = hovered ?? focused {
+            let key = Self.layout[index].cap
+            let usage = key.usage
+            let text = usage == 0 ? "Fn · 不单独上报" : "\(key.title) · \(counts[usage, default: 0]) 次"
             summaryChanged?(text, !counts.isEmpty)
         } else {
             summaryChanged?("共 \(counts.values.reduce(0, +)) 次", !counts.isEmpty)
@@ -139,13 +250,17 @@ final class KeyboardView: NSView {
         artwork?.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         if !pressed.isEmpty {
             NSGraphicsContext.saveGraphicsState()
-            NSGraphicsContext.current?.cgContext.scaleBy(x: bounds.width / 848, y: bounds.height / 376)
+            NSGraphicsContext.current?.cgContext.concatenate(artworkTransform)
             for (cap, rect) in Self.layout where pressed.contains(cap.usage) {
                 Self.drawKey(rect, cap: cap, finish: finish, highlight: NSColor(rgb: 0x26E5D3))
+                let edge = NSBezierPath(roundedRect: rect.insetBy(dx: 3, dy: 3), xRadius: 6, yRadius: 6)
+                NSColor.black.setStroke()
+                edge.lineWidth = 3
+                edge.stroke()
             }
             NSGraphicsContext.restoreGraphicsState()
         }
-        guard lit else { return }
+        guard lit, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         let scale = bounds.width / 848
         let led = NSBezierPath(roundedRect: NSRect(x: 24 * scale, y: 42 * scale, width: 5 * scale, height: 48 * scale),
                                xRadius: 2.5 * scale, yRadius: 2.5 * scale)
@@ -273,8 +388,7 @@ final class KeyboardView: NSView {
         case .yellow: base = NSColor(rgb: 0xF8C652)
         }
         let color = highlight ?? base
-        let darkInk = highlight.map { $0.greenComponent > 0.55 } ?? (cap.color == .base && finish != .black)
-        let ink = darkInk ? NSColor(rgb: 0x33333A) : NSColor.white
+        let ink = color.contrastingInk
         let wall = NSBezierPath(roundedRect: rect, xRadius: 6.8, yRadius: 6.8)
         NSGradient(colors: [color.shade(-0.18), color.shade(-0.32), color.shade(-0.54)])!.draw(in: wall, angle: 87)
         NSGraphicsContext.saveGraphicsState()
@@ -331,7 +445,7 @@ final class KeyboardView: NSView {
     private static func lettering(_ label: String, size: CGFloat, ink: NSColor, x: CGFloat, y: CGFloat, centered: Bool = true) {
         let font = NSFont.systemFont(ofSize: size, weight: size < 10 ? .medium : .regular)
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: font, .foregroundColor: ink.withAlphaComponent(0.88), .kern: 0.55
+            .font: font, .foregroundColor: ink, .kern: 0.55
         ]
         let string = label as NSString
         let left = centered ? x - string.size(withAttributes: attributes).width / 2 : x

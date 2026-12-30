@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import IOKit.hidsystem
 
 final class SettingsController: NSTabViewController {
@@ -9,15 +10,19 @@ final class SettingsController: NSTabViewController {
     var monitoringChanged: () -> Void = {}
     private var device: DevicePane!
 
-    init(history: KeyHistory) {
+    private let automaticChecks = NSSwitch()
+
+    init(history: KeyHistory, updater: SPUUpdater) {
         self.history = history
         super.init(nibName: nil, bundle: nil)
+        automaticChecks.bind(.value, to: updater, withKeyPath: #keyPath(SPUUpdater.automaticallyChecksForUpdates))
     }
 
     required init?(coder: NSCoder) { nil }
 
     private let caption = NSTextField(labelWithString: "")
     private let lamp = KeyboardView(width: 276)
+    private let hardwareStatus = NSTextField(labelWithString: "")
     private let permission = NSButton(title: "开启输入监控…", target: nil, action: nil)
     private let accessLink = NSButton(title: "打开系统设置…", target: nil, action: nil)
     private var buttons = [NSButton]()
@@ -27,18 +32,17 @@ final class SettingsController: NSTabViewController {
         tabStyle = .toolbar
         transitionOptions = []
         let reveal = NSButton(title: "", target: self, action: #selector(revealApp))
-        device = DevicePane(history: history, privacy: accessLink, reveal: reveal)
+        device = DevicePane(history: history, privacy: accessLink, reveal: reveal, automaticChecks: automaticChecks)
         device.backgroundChanged = { [weak self] in self?.monitoringChanged() }
         device.finishChanged = { [weak self] in self?.lamp.finish = $0 }
         lamp.finish = device.finish
+        lamp.setAccessibilityElement(false)
         addPane(device, title: "设备", symbol: "keyboard")
-        let effects = pane()
-        let about = pane()
+        let effects = NSStackView()
+        effects.orientation = .vertical
+        effects.alignment = .leading
+        effects.spacing = 14
         for button in [permission, accessLink] {
-            if #available(macOS 26, *) {
-                button.bezelStyle = .glass
-                button.borderShape = .capsule
-            }
             button.target = self
             button.action = #selector(openPrivacy)
         }
@@ -65,14 +69,8 @@ final class SettingsController: NSTabViewController {
                                   target: self, action: #selector(playEffect))
             button.tag = index
             let effectRow = row(phase.title, selector, button)
-            if #available(macOS 26, *) {
-                button.bezelStyle = .glass
-                button.borderShape = .circle
-                button.heightAnchor.constraint(equalTo: selector.heightAnchor).isActive = true
-                button.widthAnchor.constraint(equalTo: button.heightAnchor).isActive = true
-            } else {
-                button.bezelStyle = .circular
-            }
+            button.bezelStyle = .circular
+            button.controlSize = .large
             button.symbolConfiguration = .init(pointSize: 11, weight: .medium)
             button.toolTip = "预览" + phase.title
             button.isHidden = phase.effect == .none
@@ -81,36 +79,18 @@ final class SettingsController: NSTabViewController {
             effects.addArrangedSubview(effectRow)
         }
         separate(effects)
-        effects.addArrangedSubview(row("实机灯效", permission))
-
-        about.alignment = .centerX
-        let logo = NSImageView(image: NSApp.applicationIconImage)
-        logo.imageScaling = .scaleProportionallyUpOrDown
-        logo.widthAnchor.constraint(equalToConstant: 80).isActive = true
-        logo.heightAnchor.constraint(equalToConstant: 80).isActive = true
-        about.addArrangedSubview(logo)
-        let name = NSTextField(labelWithString: "Air75 Codex Light")
-        name.font = .boldSystemFont(ofSize: 17)
-        about.addArrangedSubview(name)
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        about.addArrangedSubview(NSTextField(labelWithString: version))
-        let repo = NSButton(title: "GitHub", target: self, action: #selector(openRepository))
-        if #available(macOS 26, *) {
-            repo.bezelStyle = .glass
-            repo.borderShape = .capsule
-        }
-        about.addArrangedSubview(repo)
+        hardwareStatus.textColor = .secondaryLabelColor
+        hardwareStatus.isHidden = true
+        effects.addArrangedSubview(row("实机灯效", hardwareStatus, permission))
         addPane(effects, title: "灯效", symbol: "lightbulb")
-        addPane(about, title: "关于", symbol: "info.circle")
-        selectedTabViewItemIndex = 0
     }
 
-    private func pane() -> NSStackView {
-        let stack = NSStackView()
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 14
-        return stack
+    func restorePane() {
+        if UserDefaults.standard.bool(forKey: "showEffectsPane") {
+            selectedTabViewItemIndex = 1
+        } else {
+            showPane(tabViewItems[0])
+        }
     }
 
     private func addPane(_ stack: NSStackView, title: String, symbol: String) {
@@ -130,6 +110,7 @@ final class SettingsController: NSTabViewController {
         ])
         let tab = NSTabViewItem(viewController: controller)
         tab.label = title
+        tab.toolTip = title
         tab.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
         addTabViewItem(tab)
     }
@@ -149,46 +130,25 @@ final class SettingsController: NSTabViewController {
         divider.widthAnchor.constraint(equalToConstant: Self.contentWidth).isActive = true
     }
 
-    private let navigation = NSToolbarItem.Identifier("settingsNavigation")
-
     override func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        var tabs = super.toolbarDefaultItemIdentifiers(toolbar)
-        if #available(macOS 26, *) { tabs = [navigation] }
-        toolbar.centeredItemIdentifiers = Set(tabs)
+        let tabs = super.toolbarDefaultItemIdentifiers(toolbar)
         return [.flexibleSpace] + tabs + [.flexibleSpace]
-    }
-
-    override func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        super.toolbarAllowedItemIdentifiers(toolbar) + [navigation]
-    }
-
-    override func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
-                          willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
-        guard id == navigation else {
-            return super.toolbar(toolbar, itemForItemIdentifier: id, willBeInsertedIntoToolbar: flag)
-        }
-        let tabs = NSSegmentedControl(labels: tabViewItems.map(\.label), trackingMode: .selectOne,
-                                      target: nil, action: nil)
-        for (index, tab) in tabViewItems.enumerated() {
-            tabs.setImage(tab.image, forSegment: index)
-            tabs.setWidth(88, forSegment: index)
-        }
-        tabs.bind(.selectedIndex, to: self, withKeyPath: #keyPath(selectedTabViewItemIndex))
-        let group = NSToolbarItem(itemIdentifier: id)
-        group.view = tabs
-        return group
     }
 
     override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
         super.tabView(tabView, didSelect: tabViewItem)
-        guard let size = tabViewItem?.viewController?.preferredContentSize else { return }
-        resizeWindow(to: size)
+        guard let tabViewItem, view.window != nil else { return }
+        showPane(tabViewItem)
+        if view.window?.isVisible == true {
+            UserDefaults.standard.set(tabViewItem == tabViewItems[1], forKey: "showEffectsPane")
+        }
         monitoringChanged()
         refreshKeys()
     }
 
-    private func resizeWindow(to size: NSSize) {
-        guard let window = view.window else { return }
+    private func showPane(_ pane: NSTabViewItem) {
+        guard let window = view.window, let size = pane.viewController?.preferredContentSize else { return }
+        window.title = pane.label
         var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
         frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
         window.setFrame(frame, display: true)
@@ -205,10 +165,10 @@ final class SettingsController: NSTabViewController {
     func refresh(product: String?, allowed: Bool, hasSessions: Bool) {
         refreshKeys()
         device.update(product: product, allowed: allowed)
-        permission.title = !allowed ? "开启输入监控…" : product == nil ? "键盘未连接" :
+        permission.isHidden = allowed
+        hardwareStatus.isHidden = !allowed
+        hardwareStatus.stringValue = product == nil ? "键盘未连接" :
             player.writeFailed ? "无法写入，请重新打开应用" : light.caps ? "大写锁定中" : "已连接"
-        permission.isEnabled = !allowed
-        permission.isBordered = !allowed
         showLight()
         if !hasSessions && player.preview == nil { caption.stringValue = "无法读取会话" }
     }
@@ -220,7 +180,11 @@ final class SettingsController: NSTabViewController {
 
     func showLight() {
         lamp.lit = player.lit
-        caption.stringValue = player.preview?.title ?? player.phase?.title ?? "空闲"
+        if let phase = player.preview ?? player.phase {
+            caption.stringValue = phase.title + " · " + phase.effect.rawValue
+        } else {
+            caption.stringValue = "空闲"
+        }
         for (phase, button) in zip(Phase.allCases, buttons) {
             button.contentTintColor = player.preview == phase ? .controlAccentColor : nil
         }
@@ -247,9 +211,5 @@ final class SettingsController: NSTabViewController {
 
     @objc private func revealApp() {
         NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
-    }
-
-    @objc private func openRepository() {
-        NSWorkspace.shared.open(URL(string: "https://github.com/sunpm/air75-codex-light")!)
     }
 }

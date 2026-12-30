@@ -8,9 +8,15 @@
 2. 打开 **Air75 Codex Light.app**。在「灯效」页选择提示节奏，屏幕上的键盘会立即预览。点击行尾的播放键可重播。
 3. 要让实体键盘同步闪烁，点「开启输入监控…」，在「系统设置 → 隐私与安全 → 输入监控」中打开 Air75 Codex Light 的开关。按系统提示重新打开应用。
 
-选择会自动保存。关闭窗口后，点击菜单栏的键帽图标，选择「偏好设置…」可以再次打开。若系统列表里没有当前版本，可在「设备」页点击文件夹按钮，再将它添加到输入监控列表。
+选择会自动保存。关闭窗口后，点击菜单栏的键帽图标，选择「设置…」可以回到上次查看的页面。若系统列表里没有当前版本，可在「设备」页点击文件夹按钮，再将它添加到输入监控列表。
 
-在「设备」页勾选「登录时启动」，下次登录 Mac 时应用会在菜单栏运行。手动打开应用会显示偏好设置。
+在「设备」页打开「登录时启动」，下次登录 Mac 时应用会在菜单栏运行。手动打开应用会显示设置窗口。
+
+## 应用更新
+
+从 0.3.0 或更早版本升级时，请先退出旧版，从 [GitHub Releases](https://github.com/sunpm/air75-codex-light/releases/latest) 下载 0.4.0 或更高版本，解压并替换原来的应用。
+
+应用运行时默认每天自动检查一次更新。可在「设备」中关闭「自动检查更新」，也可以随时从菜单栏选择「检查更新…」。确认安装后，应用会下载更新、验证签名并重新启动。单独使用的命令行工具需要从新版压缩包中手动替换。
 
 ## 实时按键和热力图
 
@@ -20,7 +26,7 @@
 
 「热力图」可按日、周、月或全部历史查看。每周从周一开始，每月从 1 日开始。用左右箭头切换时段，点「今天」「本周」或「本月」返回当前时段。按日查看时也可以直接选择日期。
 
-悬停在键帽上查看该键在所选时段的次数，移开后显示总次数。查看历史时，新按键仍计入今天。「清零」仅在日视图中可用，只清除所选日期。
+悬停在键帽上查看该键在所选时段的次数。点选键帽后可用方向键逐键查看，按 Esc 返回总次数。查看历史时，新按键仍计入今天。「清零…」仅在日视图中可用，确认后只清除所选日期。
 
 应用按 Mac 的本地日期将每个按键的累计次数保存在 `~/Library/Application Support/Air75 Codex Light/Heatmaps/`。每 15 秒保存有变化的统计，跨天和正常退出时也会保存。文件中没有输入文本、按键顺序或每次按键的时间。
 
@@ -58,9 +64,13 @@
 
 ## 打包
 
-安装 Xcode 命令行工具后运行 `./package.sh`，产物位于 `dist/air75-macos-arm64.zip`。
+安装 Xcode 命令行工具后运行 `./package.sh`，产物位于 `dist/air75-macos-arm64.zip`。首次打包会下载并校验 [Sparkle](https://sparkle-project.org/) 的官方发行包。
 
-[GitHub Actions](https://github.com/sunpm/air75-codex-light/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时打包。推送 `v*` 标签时自动发布到 Releases。
+[GitHub Actions](https://github.com/sunpm/air75-codex-light/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时只打包。推送与应用版本一致的正式标签（例如 `v0.4.0`）后，GitHub 自动签署并验证更新包和清单，再把两个附件一起发布到 [Releases](https://github.com/sunpm/air75-codex-light/releases)。
+
+密钥配置、备份恢复和发版步骤见[更新签名与发布教程](https://github.com/sunpm/air75-codex-light/blob/main/UPDATING.md)。
+
+## 致谢
 
 指示灯写入部分参考 [capslight](https://github.com/insolowetrust/capslight)，保留其 [MIT 许可](LICENSE-capslight)。
 

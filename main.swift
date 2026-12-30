@@ -1,41 +1,33 @@
+#if !CLI
 import AppKit
+import Sparkle
+#endif
+import Foundation
 import IOKit.hidsystem
 
 let player = LightPlayer()
 let light = player.light
 
-class MenuApp: NSObject, NSApplicationDelegate {
+#if !CLI
+class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
+    private lazy var updates = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
+    private let checkUpdates = NSMenuItem(title: "检查更新…", action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
+
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: SettingsController.paneWidth, height: 500),
                                   styleMask: [.titled, .closable], backing: .buffered, defer: false)
     private let history = KeyHistory()
-    private lazy var settings = SettingsController(history: history)
+    private lazy var settings = SettingsController(history: history, updater: updates.updater)
     private let sessions = Sessions()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let button = item.button!
-        button.image = menuIcon()
-        let menu = NSMenu()
-        let preferences = menu.addItem(withTitle: "偏好设置…", action: #selector(showSettings), keyEquivalent: ",")
-        preferences.image = NSImage(systemSymbolName: "gauge", accessibilityDescription: nil)
-        preferences.target = self
-        menu.addItem(.separator())
-        let quit = menu.addItem(withTitle: "退出", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.image = NSImage(systemSymbolName: "escape", accessibilityDescription: nil)
-        quit.target = NSApp
-        item.menu = menu
-        window.title = "偏好设置"
+        configureMenus()
+        window.toolbarStyle = .preference
         window.contentViewController = settings
-        if #available(macOS 26, *) {
-            window.toolbar?.displayMode = .iconOnly
-            window.toolbarStyle = .unified
-            window.titleVisibility = .hidden
-            window.titlebarSeparatorStyle = .none
-        } else {
-            window.toolbarStyle = .preference
-        }
+        window.toolbar?.allowsUserCustomization = false
+        window.collectionBehavior = [.fullScreenNone, .fullScreenDisallowsTiling]
         window.isReleasedWhenClosed = false
-        window.setContentSize(settings.tabViewItems[0].viewController!.preferredContentSize)
+        settings.restorePane()
         window.center()
         history.changed = { [weak self] in self?.settings.refreshKeys() }
         settings.monitoringChanged = { [weak self] in self?.updateMonitoring() }
@@ -49,6 +41,42 @@ class MenuApp: NSObject, NSApplicationDelegate {
                                                name: NSWindow.didChangeOcclusionStateNotification, object: window)
         Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.history.flush() }
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.poll() }
+    }
+
+    private func configureMenus() {
+        let button = item.button!
+        button.image = menuIcon()
+        let menu = NSMenu()
+        menu.addItem(withTitle: "关于 Air75 Codex Light", action: #selector(showAbout), keyEquivalent: "").target = self
+        checkUpdates.target = updates
+        menu.addItem(checkUpdates)
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "退出 Air75 Codex Light", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        item.menu = menu
+        let mainMenu = NSMenu()
+        let application = NSMenuItem()
+        mainMenu.addItem(application)
+        application.submenu = menu.copy() as? NSMenu
+        let file = NSMenuItem()
+        mainMenu.addItem(file)
+        let fileMenu = NSMenu(title: "文件")
+        fileMenu.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        file.submenu = fileMenu
+        NSApp.mainMenu = mainMenu
+    }
+
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+        if !state.userInitiated {
+            checkUpdates.title = "查看更新 " + update.displayVersionString + "…"
+        }
+    }
+
+    func standardUserDriverWillFinishUpdateSession() {
+        checkUpdates.title = "检查更新…"
     }
 
     private func menuIcon() -> NSImage {
@@ -100,8 +128,20 @@ class MenuApp: NSObject, NSApplicationDelegate {
         settings.refreshLogin()
     }
 
-    @objc private func showSettings() {
+    private func activateApp() {
         if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+    }
+
+    @objc private func showAbout() {
+        let link = NSAttributedString(string: "GitHub", attributes: [
+            .link: URL(string: "https://github.com/sunpm/air75-codex-light")!
+        ])
+        activateApp()
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: link])
+    }
+
+    @objc private func showSettings() {
+        activateApp()
         window.makeKeyAndOrderFront(nil)
     }
 
@@ -117,6 +157,11 @@ class MenuApp: NSObject, NSApplicationDelegate {
     }
 }
 
+let app = NSApplication.shared
+let menu = MenuApp()
+app.delegate = menu
+withExtendedLifetime(menu) { app.run() }
+#else
 func watch() -> Never {
     guard let sessions = Sessions() else {
         fputs("无法读取 Codex 会话索引\n", stderr)
@@ -139,14 +184,6 @@ func watch() -> Never {
     exit(0)
 }
 
-if Bundle.main.bundleURL.pathExtension == "app" {
-    let app = NSApplication.shared
-    let menu = MenuApp()
-    app.delegate = menu
-    withExtendedLifetime(menu) { app.run() }
-    exit(0)
-}
-
 setbuf(stdout, nil)
 switch CommandLine.arguments.dropFirst().first ?? "watch" {
 case "watch": watch()
@@ -163,3 +200,4 @@ case "on": exit(light.set(true) ? 0 : 1)
 case "off": exit(light.set(false) ? 0 : 1)
 default: print("air75 [watch | status | demo | on | off]"); exit(1)
 }
+#endif

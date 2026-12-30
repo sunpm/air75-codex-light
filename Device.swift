@@ -55,7 +55,8 @@ final class DevicePane: NSStackView {
     private let next = NSButton()
     private let periodLabel = NSTextField(labelWithString: "")
     private let legend = NSStackView()
-    private let login = NSButton(checkboxWithTitle: "登录时启动", target: nil, action: nil)
+    private let login = NSSwitch()
+    private let approval = NSButton(title: "打开登录项设置…", target: nil, action: nil)
     private var period: HeatmapPeriod { HeatmapPeriod.allCases[periods.selectedSegment] }
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -75,7 +76,7 @@ final class DevicePane: NSStackView {
     private let authorization = NSTextField(labelWithString: "")
     private let swatches = NSSegmentedControl()
     private let summary = NSTextField(labelWithString: "今日 0 次")
-    private let reset = NSButton(title: "清零", target: nil, action: nil)
+    private let reset = NSButton(title: "清零…", target: nil, action: nil)
     private let mode = NSSegmentedControl(labels: ["实时按键", "热力图"], trackingMode: .selectOne, target: nil, action: nil)
     private var product: String?
     private var nextRefresh = Date.distantPast
@@ -83,7 +84,7 @@ final class DevicePane: NSStackView {
     var finishChanged: (Finish) -> Void = { _ in }
     var finish: Finish { keyboard.finish }
 
-    init(history: KeyHistory, privacy: NSButton, reveal: NSButton) {
+    init(history: KeyHistory, privacy: NSButton, reveal: NSButton, automaticChecks: NSSwitch) {
         self.history = history
         super.init(frame: .zero)
         orientation = .vertical
@@ -169,12 +170,7 @@ final class DevicePane: NSStackView {
         periodLabel.isHidden = true
         dates.spacing = 5
         for item in [previous, selection, next, todayButton] { dates.addArrangedSubview(item) }
-        login.target = self
-        login.action = #selector(toggleLogin)
-        refreshLogin()
 
-        let background = NSButton(checkboxWithTitle: "后台统计", target: self, action: #selector(toggleBackground))
-        background.state = history.background ? .on : .off
         let scale = NSImage(size: NSSize(width: 65, height: 12), flipped: false) { _ in
             for (i, color) in KeyboardView.heatScale.enumerated() {
                 color.setFill()
@@ -212,28 +208,74 @@ final class DevicePane: NSStackView {
         }
         refreshHistory()
 
-        let divider = NSBox()
-        divider.boxType = .separator
-        divider.widthAnchor.constraint(equalToConstant: SettingsController.contentWidth).isActive = true
-        addArrangedSubview(divider)
-        addRow([background, NSView(), login])
+        let background = NSSwitch()
+        background.state = history.background ? .on : .off
+        background.target = self
+        background.action = #selector(toggleBackground)
+        login.target = self
+        login.action = #selector(toggleLogin)
+        approval.controlSize = .small
+        approval.target = self
+        approval.action = #selector(openLoginSettings)
+        refreshLogin()
+        let loginRow = switchRow("登录时启动", login)
+        loginRow.addArrangedSubview(approval)
+        addGroup([switchRow("后台统计", background), loginRow, switchRow("自动检查更新", automaticChecks)])
+
         indicator.textColor = .secondaryLabelColor
         authorization.textColor = .secondaryLabelColor
-        let lamp = NSImageView(image: NSImage(systemSymbolName: "lightbulb", accessibilityDescription: nil)!)
-        let hand = NSImageView(image: NSImage(systemSymbolName: "hand.raised", accessibilityDescription: nil)!)
-        for icon in [lamp, hand] {
-            icon.contentTintColor = .secondaryLabelColor
-            icon.widthAnchor.constraint(equalToConstant: 19).isActive = true
-        }
-        addRow([lamp, NSTextField(labelWithString: "左侧指示灯"), NSView(), indicator])
-        reveal.title = ""
         reveal.image = NSImage(systemSymbolName: "folder", accessibilityDescription: "在访达中显示应用")
         reveal.toolTip = "在访达中显示应用"
         reveal.imagePosition = .imageOnly
-        addRow([hand, NSTextField(labelWithString: "输入监控"), NSView(), authorization, privacy, reveal])
+        let purpose = NSTextField(labelWithString: "用于统计按键次数和控制指示灯。")
+        purpose.font = .preferredFont(forTextStyle: .subheadline)
+        purpose.textColor = .secondaryLabelColor
+        let input = NSStackView(views: [NSTextField(labelWithString: "输入监控"), purpose])
+        input.orientation = .vertical
+        input.alignment = .leading
+        input.spacing = 3
+        addGroup([
+            NSStackView(views: [NSTextField(labelWithString: "左侧指示灯"), NSView(), indicator]),
+            NSStackView(views: [input, NSView(), authorization, privacy, reveal])
+        ])
     }
 
     required init?(coder: NSCoder) { nil }
+
+    private func switchRow(_ title: String, _ control: NSSwitch) -> NSStackView {
+        let label = NSTextField(labelWithString: title)
+        control.controlSize = .mini
+        control.setAccessibilityLabel(title)
+        control.setAccessibilityTitleUIElement(label)
+        let row = NSStackView(views: [label, NSView(), control])
+        row.heightAnchor.constraint(greaterThanOrEqualToConstant: 38).isActive = true
+        return row
+    }
+
+    private func addGroup(_ rows: [NSStackView]) {
+        let group = NSBox()
+        group.titlePosition = .noTitle
+        group.contentViewMargins = NSSize(width: 12, height: 0)
+        let list = NSStackView()
+        list.orientation = .vertical
+        list.alignment = .leading
+        list.spacing = 0
+        for row in rows {
+            if !list.arrangedSubviews.isEmpty {
+                let line = NSBox()
+                line.boxType = .separator
+                list.addArrangedSubview(line)
+                line.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
+            }
+            row.spacing = 8
+            row.edgeInsets = NSEdgeInsets(top: 9, left: 0, bottom: 9, right: 0)
+            list.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
+        }
+        group.contentView = list
+        group.widthAnchor.constraint(equalToConstant: SettingsController.contentWidth).isActive = true
+        addArrangedSubview(group)
+    }
 
     private func addRow(_ views: [NSView]) {
         let row = NSStackView(views: views)
@@ -244,6 +286,7 @@ final class DevicePane: NSStackView {
 
     @objc private func selectKeyDisplay() {
         let heat = mode.selectedSegment == 1
+        if !heat && window?.firstResponder === keyboard { window?.makeFirstResponder(mode) }
         swatches.isHidden = heat
         heatOptions.isHidden = !heat
         legend.isHidden = !heat
@@ -251,26 +294,28 @@ final class DevicePane: NSStackView {
         selectPeriod()
     }
 
-    @objc private func toggleBackground(_ sender: NSButton) {
+    @objc private func toggleBackground(_ sender: NSSwitch) {
         history.background = sender.state == .on
         backgroundChanged()
     }
 
     func refreshLogin() {
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        let status = SMAppService.mainApp.status
+        login.isHidden = status == .requiresApproval
+        approval.isHidden = !login.isHidden
+        login.state = status == .enabled ? .on : .off
+    }
+
+    @objc private func openLoginSettings() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 
     @objc private func toggleLogin() {
-        let service = SMAppService.mainApp
-        if service.status == .requiresApproval {
-            SMAppService.openSystemSettingsLoginItems()
-        } else {
-            do {
-                if login.state == .on { try service.register() }
-                else { try service.unregister() }
-            } catch {
-                NSApp.presentError(error)
-            }
+        do {
+            if login.state == .on { try SMAppService.mainApp.register() }
+            else { try SMAppService.mainApp.unregister() }
+        } catch {
+            NSApp.presentError(error)
         }
         refreshLogin()
     }
@@ -342,12 +387,24 @@ final class DevicePane: NSStackView {
     }
 
     @objc private func clearStatistics() {
-        guard period == .day else { return }
-        guard history.clear(selectedDay ?? history.today) else {
-            summary.stringValue = "清零失败"
-            return
+        guard period == .day, let window else { return }
+        let day = selectedDay ?? history.today
+        let alert = NSAlert()
+        let date = DateFormatter.localizedString(from: day, dateStyle: .long, timeStyle: .none)
+        alert.messageText = "要清零 \(date) 的按键统计吗？"
+        alert.informativeText = "此操作无法撤销。"
+        alert.addButton(withTitle: "清零").keyEquivalent = ""
+        alert.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
+        alert.beginSheetModal(for: window) { [self] response in
+            guard response == .alertFirstButtonReturn else { return }
+            guard history.clear(day) else {
+                let error = NSAlert()
+                error.messageText = "无法清零 \(date) 的按键统计"
+                error.beginSheetModal(for: window)
+                return
+            }
+            selectPeriod()
         }
-        selectPeriod()
     }
 
     var showingKeys: Bool {

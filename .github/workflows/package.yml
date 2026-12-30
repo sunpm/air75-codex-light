@@ -2,7 +2,7 @@ name: macOS 打包
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
 
@@ -14,16 +14,41 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
+      - name: 核对发布标签和更新公钥
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::发布标签须为 v$version"
+            exit 1
+          fi
+          if [[ "$SPARKLE_PUBLIC_ED_KEY" != "$(plutil -extract SUPublicEDKey raw -o - Info.plist)" ]]; then
+            echo "::error::SPARKLE_PUBLIC_ED_KEY 与 Info.plist 中的 SUPublicEDKey 不一致"
+            exit 1
+          fi
       - name: 编译并打包
         run: ./package.sh
+      - name: 签署并验证更新包与清单
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          SPARKLE_PRIVATE_ED_KEY: ${{ secrets.SPARKLE_PRIVATE_ED_KEY }}
+        run: ./appcast.sh
       - uses: actions/upload-artifact@v7
         with:
           path: dist/air75-macos-arm64.zip
           archive: false
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        with:
+          path: dist/appcast.xml
+          archive: false
+          if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -31,9 +56,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: air75-macos-arm64.zip
+          merge-multiple: true
           skip-decompress: true
-      - name: 发布版本
+      - name: 上传完整附件并发布
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" air75-macos-arm64.zip --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        run: |
+          gh release create "$GITHUB_REF_NAME" air75-macos-arm64.zip appcast.xml \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --latest \
+            --notes '下载 air75-macos-arm64.zip 并解压。首次安装或从 0.3.0 及更早版本升级，请参阅[安装与更新说明](https://github.com/sunpm/air75-codex-light#应用更新)。'
