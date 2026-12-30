@@ -1,25 +1,23 @@
-# Air75 Codex Light
+<p align="center">
+  <img src="Assets/AppIcon.png" width="112" alt="Air75 Codex Light">
+</p>
 
-让 NuPhy Air75 V2 的左侧灯条提示 Codex 的工作进度。默认慢闪表示正在工作，快闪表示等你回复，闪三次表示任务完成。空闲时恢复键盘原有灯效。
+<h1 align="center">Air75 Codex Light</h1>
 
-[下载 Mac 版（ZIP）](https://github.com/sunpm/air75-codex-light/releases/latest/download/air75-macos-arm64.zip) · [安装与首次打开](UPDATING.md) · [版本记录](https://github.com/sunpm/air75-codex-light/releases)
+<p align="center">看一眼 NuPhy Air75 V2 的左侧灯条，就知道 Codex 在工作、等你回复，还是已经完成。</p>
 
-支持 Apple 芯片的 Mac，需 macOS 13 或更高版本。键盘使用原厂固件，通过蓝牙连接。
+<p align="center">
+  <a href="https://github.com/sunpm/air75-codex-light/releases/latest/download/air75-macos-arm64.zip"><strong>下载 Mac 版</strong></a> ·
+  <a href="UPDATING.md">安装与常见问题</a> ·
+  <a href="https://github.com/sunpm/air75-codex-light/releases">更新记录</a> ·
+  <a href="https://github.com/sunpm/air75-codex-light/issues">反馈问题</a>
+</p>
 
-## 开始使用
+<p align="center">
+  <img src="Assets/readme/keyboard.png" width="640" alt="NuPhy Air75 V2 的提示灯位于 Esc 键左侧">
+</p>
 
-1. 解压下载的 ZIP，将 **Air75 Codex Light.app** 拖入「应用程序」并打开。
-
-   > 如果 Mac 提示无法验证开发者，点 **「完成」**，不要点「移到废纸篓」。[如何在系统设置中允许打开](UPDATING.md)
-
-2. 用蓝牙连接键盘。在「灯效」页点「开启输入监控…」，按系统提示授权并重新打开应用。
-3. 关闭大写锁定，点「已完成」右侧的播放键。默认情况下，键盘左侧灯条会闪三次。
-
-关闭设置窗口后，应用仍在菜单栏运行。点键帽图标 →「设置…」可回到上次查看的页面。要随 Mac 登录自动运行，在「设备」页打开「登录时启动」。
-
-## 任务灯效
-
-在「灯效」页为每种状态选择提示节奏。更改会自动保存，点行尾的播放键可重播。
+## 灯条怎么看？
 
 | 状态 | 默认灯效 | 可选灯效 |
 | --- | --- | --- |
@@ -28,18 +26,27 @@
 | 已完成 | 闪 3 次 | 闪 1、3、5 次或不提示 |
 | 失败或中断 | 闪 5 次 | 闪 1、3、5 次或不提示 |
 
-有多个会话时，等待回复优先。最后一个任务结束后播放一次结束提示，然后恢复原灯效。大写锁定开启时保留大写提示。灯条颜色由键盘固件决定，详见[蓝牙灯光控制范围](Bluetooth.md)。
+在「灯效」页可为每种状态单独选择灯效。多个会话同时运行时，优先提示「等待回复」。空闲时恢复原有灯效，大写锁定期间保留大写提示。
 
-<details>
-<summary>屏幕上的键盘会闪，实体键盘没反应？</summary>
+## 下载与安装
 
-- 在「设备」页检查蓝牙连接。支持的名称为 `NuPhy Air75 V2-1`、`NuPhy Air75 V2-2` 或 `NuPhy Air75 V2-3`。
-- 在「系统设置 → 隐私与安全性 → 输入监控」中确认 Air75 Codex Light 已开启。如果列表里没有应用，点「设备」页的文件夹按钮，在访达中找到应用并添加到列表。
-- 确认大写锁定已关闭，再试一次播放键。如果灯条原来的颜色与提示色接近，闪烁可能不明显。
+支持 Apple 芯片的 Mac，需 macOS 13 或更高版本。键盘通过蓝牙连接，无需更换原厂固件。
 
-</details>
+1. 下载 [air75-macos-arm64.zip](https://github.com/sunpm/air75-codex-light/releases/latest/download/air75-macos-arm64.zip)，解压后将 **Air75 Codex Light.app** 拖入「应用程序」并打开。
 
-## 按键统计
+   > 如果 Mac 提示无法验证开发者，点 **「完成」**，不要点「移到废纸篓」。[查看首次打开和权限设置方法](UPDATING.md)
+
+2. 在「灯效」页点「开启输入监控…」，按系统提示授权并重新打开应用。应用需要这项权限来控制指示灯和统计按键次数。
+3. 关闭大写锁定，点「已完成」右侧的播放键。按默认设置，键盘左侧灯条会闪三次。
+
+关闭窗口后，应用仍在菜单栏运行。点击键帽图标，选择「设置…」可再次打开窗口。要随 Mac 登录自动启动，在「设备」页打开「登录时启动」。
+
+## 灯效设置与按键热力图
+
+<p align="center">
+  <img src="Assets/readme/lighting.png" width="57%" alt="灯效页，每种任务状态都可以单独设置和预览">
+  <img src="Assets/readme/device.png" width="40%" alt="设备页，按周查看键盘热力图的示例">
+</p>
 
 在「设备」页选择「实时按键」查看当前按住的键，或切到「热力图」查看使用频率。采集新按键需要输入监控权限，查看已有记录无需授权。
 
@@ -66,11 +73,9 @@
 
 </details>
 
-## 应用更新
+## 更新
 
-应用默认每天检查一次更新。在「设备」页可关闭「自动检查更新」。也可以点菜单栏的键帽图标 →「检查更新…」，确认安装后，应用会下载更新、验证签名并重新启动。
-
-从 0.3.0 或更早版本升级时，先退出旧版，再手动下载并替换应用。单独使用的命令行工具也需要手动替换。
+点击菜单栏的键帽图标，选择「检查更新…」。如果你还在使用 0.3.0 或更早版本，需要[手动更新一次](UPDATING.md#如何更新)。
 
 ## 命令行
 
@@ -88,7 +93,7 @@
 
 安装 Xcode 命令行工具后运行 `./package.sh`，产物位于 `dist/air75-macos-arm64.zip`。应用使用本地签名，未经 Apple 公证。首次打包会下载并校验 [Sparkle](https://sparkle-project.org/) 的官方发行包。
 
-[GitHub Actions](https://github.com/sunpm/air75-codex-light/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时只打包。推送与应用版本一致的正式标签（例如 `v0.4.0`）后，GitHub 自动签署并验证更新包和清单，再把两个附件一起发布到 [Releases](https://github.com/sunpm/air75-codex-light/releases)。
+[GitHub Actions](https://github.com/sunpm/air75-codex-light/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时只打包。正式发布时，在附注标签（例如 `v0.4.0`）中写明本版变化。推送标签后，GitHub 会自动签名、验签，并将安装包和更新清单发布到 [Releases](https://github.com/sunpm/air75-codex-light/releases)。
 
 ## 致谢
 

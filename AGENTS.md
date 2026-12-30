@@ -2,6 +2,12 @@
 
 本仓库所有面向用户的改动和原型都遵循 Apple [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) 和 [Designing for macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos)。先查对应组件的 macOS 章节和 [AppKit 文档](https://developer.apple.com/documentation/appkit)，再按本机 SDK 核对 API 可用性。平台专项指导优先于通用建议。区分 Apple 要求、建议与项目约定。有冲突时在改动前说明取舍，不把其他平台的样式或数值直接套到 Mac 上。
 
+## 主要参考
+
+同类 macOS 工具优先参考 [Mos](https://github.com/Caldis/Mos) 的交互和文档分工。README 用 Air75 自己的图标和界面展示用途与下载入口。[发布页](https://github.com/Caldis/Mos/releases)用一句话链接排查指南，正文按版本说明用户能感知的变化。首次打开、权限与故障处理集中在 `UPDATING.md`，按用户看到的现象组织。具体权限、按钮和操作步骤以 Air75 实现及 Apple 当前指南为准。
+
+发布使用与应用版本一致的附注标签。标签正文按新功能、优化、修复分组，只保留本次适用的部分。工作流自动添加排查链接，无需在标签中重复。
+
 ## 交互与结构
 
 - [菜单栏](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar)和[菜单](https://developer.apple.com/design/human-interface-guidelines/menus)使用原生菜单、模板图标、标准命令名称和快捷键。正式应用保留单个状态项，重新打开应用也能进入设置。设置窗口关闭后保留后台功能，退出时结束进程。

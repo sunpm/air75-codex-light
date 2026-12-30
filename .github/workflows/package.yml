@@ -66,5 +66,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" air75-macos-arm64.zip appcast.xml \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --latest \
-            --notes-file UPDATING.md
+            --verify-tag --title "$GITHUB_REF_NAME" --latest --notes-from-tag \
+            --notes '> 首次打开被拦截或键盘灯不亮？请查看[安装与常见问题](https://github.com/sunpm/air75-codex-light/blob/main/UPDATING.md)。'
