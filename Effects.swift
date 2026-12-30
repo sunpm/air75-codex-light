@@ -24,8 +24,8 @@ enum Phase: String, CaseIterable {
             if let saved = UserDefaults.standard.string(forKey: rawValue),
                let value = effects.first(where: { $0.rawValue == saved }) { return value }
             switch self {
-            case .working: return .slow
-            case .waiting: return .fast
+            case .working: return .steady
+            case .waiting: return .slow
             case .completed: return .three
             case .stopped: return .five
             }
