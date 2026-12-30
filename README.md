@@ -95,8 +95,6 @@
 
 [GitHub Actions](https://github.com/sunpm/air75-signal/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时只打包。正式发布时，在附注标签（例如 `v0.4.0`）中写明本版变化。推送标签后，GitHub 会自动签名、验签，并将安装包和更新清单发布到 [Releases](https://github.com/sunpm/air75-signal/releases)。
 
-## 致谢
+## 鸣谢
 
-指示灯写入部分参考 [capslight](https://github.com/insolowetrust/capslight)，保留其 [MIT 许可](LICENSE-capslight)。
-
-偏好设置与菜单交互参考 [Mos](https://github.com/Caldis/Mos)（[CC BY-NC 4.0](https://github.com/Caldis/Mos/blob/4.4.1/LICENSE)），使用 AppKit 独立实现。
+[capslight](https://github.com/insolowetrust/capslight) · [Mos](https://github.com/Caldis/Mos)
