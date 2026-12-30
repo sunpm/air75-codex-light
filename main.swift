@@ -1,4 +1,5 @@
 import AppKit
+import IOKit.hidsystem
 
 let player = LightPlayer()
 let light = player.light
@@ -20,21 +21,30 @@ class MenuApp: NSObject, NSApplicationDelegate {
         window.setContentSize(settings.view.fittingSize)
         window.center()
         settings.preview = { player.play($0, preview: true) }
-        settings.changed = { player.applySettings() }
-        player.didChange = { [weak self] in self?.updateStatus() }
-        updateStatus()
-        poll()
+        settings.changed = { if player.phase == $0 { player.applySettings() } }
         showSettings()
+        if light.device != nil && IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeUnknown {
+            IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
+        }
+        poll()
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.poll() }
     }
 
     private func poll() {
-        player.update(sessions?.poll())
-        settings.device.stringValue = light.device == nil ? "键盘未连接" : "Air75 V2"
-    }
-
-    private func updateStatus() {
-        settings.status.stringValue = sessions == nil ? "无法读取会话" : (player.phase?.title ?? "空闲")
+        let connected = light.device != nil
+        let allowed = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+        settings.canPreview = connected && allowed
+        if !connected {
+            settings.device.stringValue = "键盘未连接"
+        } else if !allowed {
+            settings.device.stringValue = "请在系统设置中开启输入监控"
+        } else {
+            settings.device.stringValue = "Air75 V2"
+        }
+        let next = sessions?.poll()
+        player.update(settings.canPreview ? next : nil)
+        let current = settings.canPreview ? player.phase : next
+        settings.status.stringValue = sessions == nil ? "无法读取会话" : (current?.title ?? "空闲")
     }
 
     @objc private func showSettings() {

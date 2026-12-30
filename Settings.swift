@@ -2,7 +2,15 @@ import AppKit
 
 class SettingsController: NSViewController {
     var preview: (Effect) -> Void = { _ in }
-    var changed: () -> Void = {}
+    var changed: (Phase) -> Void = { _ in }
+    var canPreview = true {
+        didSet {
+            guard oldValue != canPreview else { return }
+            for (phase, button) in zip(Phase.allCases, playButtons) {
+                button.isEnabled = canPreview && phase.effect != .none
+            }
+        }
+    }
     let status = NSTextField(labelWithString: "空闲")
     let device = NSTextField(labelWithString: "Air75 V2")
     private var playButtons = [NSButton]()
@@ -73,8 +81,8 @@ class SettingsController: NSViewController {
     @objc private func selectEffect(_ sender: NSPopUpButton) {
         let phase = Phase.allCases[sender.tag]
         phase.effect = phase.effects[sender.indexOfSelectedItem]
-        playButtons[sender.tag].isEnabled = phase.effect != .none
-        changed()
+        playButtons[sender.tag].isEnabled = canPreview && phase.effect != .none
+        changed(phase)
     }
 
     @objc private func playEffect(_ sender: NSButton) {
