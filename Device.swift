@@ -46,14 +46,15 @@ private enum HeatmapPeriod: String, CaseIterable {
 
 final class DevicePane: NSStackView {
     private let history: KeyHistory
-    private let keyboard = KeyboardView(width: 410)
+    private let keyboard = KeyboardView(width: SettingsController.contentWidth)
     private let datePicker = NSDatePicker()
     private let dates = NSStackView()
+    private let heatOptions = NSStackView()
     private let periods = NSSegmentedControl(labels: HeatmapPeriod.allCases.map(\.rawValue), trackingMode: .selectOne, target: nil, action: nil)
     private let previous = NSButton()
     private let next = NSButton()
     private let periodLabel = NSTextField(labelWithString: "")
-    private let heatRow = NSStackView()
+    private let legend = NSStackView()
     private let login = NSButton(checkboxWithTitle: "登录时启动", target: nil, action: nil)
     private var period: HeatmapPeriod { HeatmapPeriod.allCases[periods.selectedSegment] }
     private var calendar: Calendar {
@@ -61,7 +62,6 @@ final class DevicePane: NSStackView {
         calendar.firstWeekday = 2
         return calendar
     }
-    var sizeChanged: () -> Void = {}
     private let todayButton = NSButton(title: "今天", target: nil, action: nil)
     private var interval: DateInterval?
     private var includesToday: Bool { interval.map { $0.end > history.today } ?? true }
@@ -85,12 +85,10 @@ final class DevicePane: NSStackView {
 
     init(history: KeyHistory, privacy: NSButton, reveal: NSButton) {
         self.history = history
-        super.init(frame: NSRect(x: 0, y: 0, width: 470, height: 408))
+        super.init(frame: .zero)
         orientation = .vertical
         alignment = .centerX
-        spacing = 15
-        edgeInsets = NSEdgeInsets(top: 22, left: 30, bottom: 22, right: 30)
-        widthAnchor.constraint(equalToConstant: 470).isActive = true
+        spacing = 14
 
         let name = NSTextField(labelWithString: "NuPhy Air75 V2")
         name.font = .systemFont(ofSize: 18, weight: .semibold)
@@ -109,7 +107,7 @@ final class DevicePane: NSStackView {
         keyboard.finish = Finish(rawValue: saved ?? "") ?? .gray
         swatches.segmentCount = Finish.allCases.count
         swatches.trackingMode = .selectOne
-        swatches.segmentStyle = .rounded
+        swatches.segmentDistribution = .fillEqually
         swatches.setAccessibilityLabel("键盘配色")
         for (index, finish) in Finish.allCases.enumerated() {
             swatches.setLabel(finish.rawValue, forSegment: index)
@@ -123,7 +121,6 @@ final class DevicePane: NSStackView {
                 return true
             }
             swatches.setImage(chip, forSegment: index)
-            swatches.setWidth(87, forSegment: index)
             if finish == keyboard.finish { swatches.selectedSegment = index }
         }
         swatches.target = self
@@ -132,20 +129,18 @@ final class DevicePane: NSStackView {
         mode.target = self
         mode.action = #selector(selectKeyDisplay)
         mode.setAccessibilityLabel("按键显示")
-        mode.segmentStyle = .rounded
+        mode.segmentDistribution = .fillEqually
 
         periods.selectedSegment = 0
-        periods.segmentStyle = .rounded
+        periods.segmentDistribution = .fillEqually
         periods.target = self
         periods.action = #selector(selectPeriod)
         periods.setAccessibilityLabel("统计时段")
-        periods.isHidden = true
-        addRow([mode, NSView(), swatches, periods])
-
+        heatOptions.isHidden = true
         for (button, title, icon, step) in [(previous, "上一时段", "chevron.left", -1), (next, "下一时段", "chevron.right", 1)] {
             button.image = NSImage(systemSymbolName: icon, accessibilityDescription: title)
             button.imagePosition = .imageOnly
-            button.bezelStyle = .rounded
+            button.toolTip = title
             button.target = self
             button.tag = step
             button.action = #selector(movePeriod)
@@ -158,14 +153,22 @@ final class DevicePane: NSStackView {
         datePicker.target = self
         datePicker.action = #selector(selectDate)
         datePicker.setAccessibilityLabel("热力图日期")
-        todayButton.bezelStyle = .rounded
         todayButton.target = self
         todayButton.action = #selector(goToToday)
         periodLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         periodLabel.alignment = .center
-        periodLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 95).isActive = true
+        let selection = NSView()
+        for field in [datePicker, periodLabel] {
+            field.translatesAutoresizingMaskIntoConstraints = false
+            selection.addSubview(field)
+            field.centerXAnchor.constraint(equalTo: selection.centerXAnchor).isActive = true
+            field.centerYAnchor.constraint(equalTo: selection.centerYAnchor).isActive = true
+        }
+        selection.widthAnchor.constraint(equalToConstant: 154).isActive = true
+        selection.heightAnchor.constraint(equalTo: datePicker.heightAnchor).isActive = true
+        periodLabel.isHidden = true
         dates.spacing = 5
-        for item in [previous, datePicker, periodLabel, next, todayButton] { dates.addArrangedSubview(item) }
+        for item in [previous, selection, next, todayButton] { dates.addArrangedSubview(item) }
         login.target = self
         login.action = #selector(toggleLogin)
         refreshLogin()
@@ -180,7 +183,7 @@ final class DevicePane: NSStackView {
             }
             return true
         }
-        reset.bezelStyle = .rounded
+        reset.hasDestructiveAction = true
         reset.target = self
         reset.action = #selector(clearStatistics)
         reset.isEnabled = false
@@ -191,25 +194,29 @@ final class DevicePane: NSStackView {
             label.font = .systemFont(ofSize: 11)
             label.textColor = .secondaryLabelColor
         }
-        let legend = NSStackView()
         legend.spacing = 5
         for item in [low, NSImageView(image: scale), high] { legend.addArrangedSubview(item) }
-        for item in [dates, NSView(), legend] { heatRow.addArrangedSubview(item) }
-        heatRow.widthAnchor.constraint(equalToConstant: 410).isActive = true
-        heatRow.isHidden = true
-        addArrangedSubview(heatRow)
+        legend.isHidden = true
         reset.isHidden = true
+        addRow([mode, NSView(), legend, summary, reset])
+
+        for item in [periods, NSView(), dates] { heatOptions.addArrangedSubview(item) }
+        periods.widthAnchor.constraint(equalToConstant: 174).isActive = true
+        for option in [swatches, heatOptions] {
+            option.widthAnchor.constraint(equalToConstant: SettingsController.contentWidth).isActive = true
+            addArrangedSubview(option)
+        }
         keyboard.summaryChanged = { [weak self] title, hasValues in
             self?.summary.stringValue = title
             self?.reset.isEnabled = hasValues
         }
-        addRow([background, login, NSView(), summary, reset])
         refreshHistory()
 
         let divider = NSBox()
         divider.boxType = .separator
-        divider.widthAnchor.constraint(equalToConstant: 410).isActive = true
+        divider.widthAnchor.constraint(equalToConstant: SettingsController.contentWidth).isActive = true
         addArrangedSubview(divider)
+        addRow([background, NSView(), login])
         indicator.textColor = .secondaryLabelColor
         authorization.textColor = .secondaryLabelColor
         let lamp = NSImageView(image: NSImage(systemSymbolName: "lightbulb", accessibilityDescription: nil)!)
@@ -231,15 +238,15 @@ final class DevicePane: NSStackView {
     private func addRow(_ views: [NSView]) {
         let row = NSStackView(views: views)
         row.spacing = 8
-        row.widthAnchor.constraint(equalToConstant: 410).isActive = true
+        row.widthAnchor.constraint(equalToConstant: SettingsController.contentWidth).isActive = true
         addArrangedSubview(row)
     }
 
     @objc private func selectKeyDisplay() {
         let heat = mode.selectedSegment == 1
         swatches.isHidden = heat
-        periods.isHidden = !heat
-        heatRow.isHidden = !heat
+        heatOptions.isHidden = !heat
+        legend.isHidden = !heat
         keyboard.heatmap = heat
         selectPeriod()
     }
@@ -289,16 +296,15 @@ final class DevicePane: NSStackView {
     @objc private func selectPeriod() {
         updatePeriod()
         refreshHistory()
-        sizeChanged()
     }
 
     private func updatePeriod() {
         datePicker.maxDate = history.today
         reset.isHidden = !keyboard.heatmap || period != .day
         guard keyboard.heatmap else { return }
+        dates.isHidden = period == .all
         let day = selectedDay ?? history.today
         interval = period.component.map { calendar.dateInterval(of: $0, for: day)! }
-        dates.isHidden = period == .all
         datePicker.isHidden = period != .day
         datePicker.dateValue = day
         periodLabel.isHidden = period == .day

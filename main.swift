@@ -6,7 +6,8 @@ let light = player.light
 
 class MenuApp: NSObject, NSApplicationDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 476, height: 290), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: SettingsController.paneWidth, height: 500),
+                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
     private let history = KeyHistory()
     private lazy var settings = SettingsController(history: history)
     private let sessions = Sessions()
@@ -24,9 +25,16 @@ class MenuApp: NSObject, NSApplicationDelegate {
         quit.target = NSApp
         item.menu = menu
         window.title = "偏好设置"
-        window.toolbarStyle = .preference
-        window.isReleasedWhenClosed = false
         window.contentViewController = settings
+        if #available(macOS 26, *) {
+            window.toolbar?.displayMode = .iconOnly
+            window.toolbarStyle = .unified
+            window.titleVisibility = .hidden
+            window.titlebarSeparatorStyle = .none
+        } else {
+            window.toolbarStyle = .preference
+        }
+        window.isReleasedWhenClosed = false
         window.setContentSize(settings.tabViewItems[0].viewController!.preferredContentSize)
         window.center()
         history.changed = { [weak self] in self?.settings.refreshKeys() }

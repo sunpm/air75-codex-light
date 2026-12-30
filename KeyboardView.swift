@@ -43,7 +43,12 @@ final class KeyboardView: NSView {
     }
 
     required init?(coder: NSCoder) { nil }
-    override var intrinsicContentSize: NSSize { NSSize(width: width, height: (width * 0.443).rounded()) }
+    // The 848-point artwork includes transparent gutters for the chassis shadow.
+    private var scale: CGFloat { width / 812 }
+    override var alignmentRectInsets: NSEdgeInsets {
+        NSEdgeInsets(top: 0, left: 18 * scale, bottom: 0, right: 18 * scale)
+    }
+    override var intrinsicContentSize: NSSize { NSSize(width: width, height: (376 * scale).rounded()) }
     override var isFlipped: Bool { true }
 
     // Device view and LED preview share the same geometry and printed legends.
