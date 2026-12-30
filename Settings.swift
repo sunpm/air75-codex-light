@@ -6,14 +6,14 @@ final class SettingsController: NSTabViewController {
     static let contentWidth: CGFloat = 492
     private static let inset: CGFloat = 24
     static let paneWidth = contentWidth + 2 * inset
-    private let history: KeyHistory
     var monitoringChanged: () -> Void = {}
     private var device: DevicePane!
+    private let statistics: StatisticsPane
 
     private let automaticChecks = NSSwitch()
 
     init(history: KeyHistory, updater: SPUUpdater) {
-        self.history = history
+        statistics = StatisticsPane(history: history)
         super.init(nibName: nil, bundle: nil)
         automaticChecks.bind(.value, to: updater, withKeyPath: #keyPath(SPUUpdater.automaticallyChecksForUpdates))
     }
@@ -21,7 +21,7 @@ final class SettingsController: NSTabViewController {
     required init?(coder: NSCoder) { nil }
 
     private let caption = NSTextField(labelWithString: "")
-    private let lamp = KeyboardView(width: 276)
+    private let lamp = KeyboardView(width: 1137)
     private let hardwareStatus = NSTextField(labelWithString: "")
     private let permission = NSButton(title: "开启输入监控…", target: nil, action: nil)
     private let accessLink = NSButton(title: "打开系统设置…", target: nil, action: nil)
@@ -32,10 +32,13 @@ final class SettingsController: NSTabViewController {
         tabStyle = .toolbar
         transitionOptions = []
         let reveal = NSButton(title: "", target: self, action: #selector(revealApp))
-        device = DevicePane(history: history, privacy: accessLink, reveal: reveal, automaticChecks: automaticChecks)
-        device.backgroundChanged = { [weak self] in self?.monitoringChanged() }
-        device.finishChanged = { [weak self] in self?.lamp.finish = $0 }
-        lamp.finish = device.finish
+        device = DevicePane(privacy: accessLink, reveal: reveal, automaticChecks: automaticChecks)
+        statistics.backgroundChanged = { [weak self] in self?.monitoringChanged() }
+        device.finishChanged = { [weak self] finish in
+            self?.lamp.finish = finish
+            self?.statistics.keyboard.finish = finish
+        }
+        device.finishChanged(device.finish)
         lamp.setAccessibilityElement(false)
         addPane(device, title: "设备", symbol: "keyboard")
         let effects = NSStackView()
@@ -47,7 +50,7 @@ final class SettingsController: NSTabViewController {
             button.action = #selector(openPrivacy)
         }
 
-        let preview = NSStackView(views: [lamp, caption])
+        let preview = NSStackView(views: [indicatorDetail(), caption])
         preview.orientation = .vertical
         preview.alignment = .centerX
         preview.spacing = 7
@@ -83,13 +86,43 @@ final class SettingsController: NSTabViewController {
         hardwareStatus.isHidden = true
         effects.addArrangedSubview(row("实机灯效", hardwareStatus, permission))
         addPane(effects, title: "灯效", symbol: "lightbulb")
+        addPane(statistics, title: "按键统计", symbol: "chart.bar")
+        statistics.modeChanged = { [weak self] in
+            guard let self, let pane = self.tabView.selectedTabViewItem else { return }
+            pane.viewController?.preferredContentSize = self.statistics.fittingSize
+            self.showPane(pane)
+        }
+
+        let icon = NSImageView(image: NSApp.applicationIconImage)
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.widthAnchor.constraint(equalToConstant: 96).isActive = true
+        icon.heightAnchor.constraint(equalTo: icon.widthAnchor).isActive = true
+        let name = NSTextField(labelWithString: "Air75 Signal")
+        name.font = .systemFont(ofSize: 20, weight: .semibold)
+        let number = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
+        let version = NSTextField(labelWithString: "版本 \(number)")
+        version.textColor = .secondaryLabelColor
+        let link = NSTextField(labelWithAttributedString: NSAttributedString(string: "GitHub", attributes: [
+            .link: URL(string: "https://github.com/sunpm/air75-signal")!,
+            .font: NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        ]))
+        link.isSelectable = true
+        link.allowsEditingTextAttributes = true
+        let about = NSStackView(views: [icon, name, version, link])
+        about.orientation = .vertical
+        about.alignment = .centerX
+        about.spacing = 6
+        about.setCustomSpacing(16, after: version)
+        addPane(about, title: "关于", symbol: "info.circle")
     }
 
     func restorePane() {
-        if UserDefaults.standard.bool(forKey: "showEffectsPane") {
-            selectedTabViewItemIndex = 1
-        } else {
+        let defaults = UserDefaults.standard
+        let index = defaults.object(forKey: "settingsPane") as? Int ?? (defaults.bool(forKey: "showEffectsPane") ? 1 : 0)
+        if index == 0 {
             showPane(tabViewItems[0])
+        } else {
+            selectedTabViewItemIndex = index
         }
     }
 
@@ -113,6 +146,32 @@ final class SettingsController: NSTabViewController {
         tab.toolTip = title
         tab.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
         addTabViewItem(tab)
+    }
+
+    private func indicatorDetail() -> NSView {
+        let detail = NSView(frame: NSRect(x: 0, y: 0, width: Self.contentWidth, height: 176))
+        detail.widthAnchor.constraint(equalToConstant: Self.contentWidth).isActive = true
+        detail.heightAnchor.constraint(equalToConstant: detail.bounds.height).isActive = true
+        detail.wantsLayer = true
+        detail.layer?.masksToBounds = true
+        lamp.translatesAutoresizingMaskIntoConstraints = false
+        detail.addSubview(lamp)
+        lamp.leadingAnchor.constraint(equalTo: detail.leadingAnchor, constant: 28).isActive = true
+        lamp.topAnchor.constraint(equalTo: detail.topAnchor).isActive = true
+
+        let horizontal = CAGradientLayer()
+        horizontal.frame = detail.bounds
+        horizontal.colors = [NSColor.black.cgColor, NSColor.clear.cgColor]
+        horizontal.startPoint = CGPoint(x: 0.56, y: 0.5)
+        horizontal.endPoint = CGPoint(x: 0.96, y: 0.5)
+        let vertical = CAGradientLayer()
+        vertical.frame = detail.bounds
+        vertical.colors = horizontal.colors
+        vertical.startPoint = CGPoint(x: 0.5, y: 0.32)
+        vertical.endPoint = CGPoint(x: 0.5, y: 0)
+        horizontal.mask = vertical
+        detail.layer?.mask = horizontal
+        return detail
     }
 
     private func row(_ title: String, _ controls: NSView...) -> NSStackView {
@@ -140,7 +199,7 @@ final class SettingsController: NSTabViewController {
         guard let tabViewItem, view.window != nil else { return }
         showPane(tabViewItem)
         if view.window?.isVisible == true {
-            UserDefaults.standard.set(tabViewItem == tabViewItems[1], forKey: "showEffectsPane")
+            UserDefaults.standard.set(tabView.indexOfTabViewItem(tabViewItem), forKey: "settingsPane")
         }
         monitoringChanged()
         refreshKeys()
@@ -156,10 +215,12 @@ final class SettingsController: NSTabViewController {
 
     func refreshLogin() { device.refreshLogin() }
 
-    var showingKeys: Bool { selectedTabViewItemIndex == 0 && device.showingKeys }
+    var showingKeys: Bool {
+        selectedTabViewItemIndex == 2 && view.window?.occlusionState.contains(.visible) == true
+    }
 
     func refreshKeys() {
-        if showingKeys { device.refreshHistory() }
+        if showingKeys { statistics.refreshHistory() }
     }
 
     func refresh(product: String?, allowed: Bool, hasSessions: Bool) {
@@ -211,5 +272,49 @@ final class SettingsController: NSTabViewController {
 
     @objc private func revealApp() {
         NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+    }
+}
+
+extension NSStackView {
+    func switchRow(_ title: String, _ control: NSSwitch) -> NSStackView {
+        let label = NSTextField(labelWithString: title)
+        control.controlSize = .mini
+        control.setAccessibilityLabel(title)
+        control.setAccessibilityTitleUIElement(label)
+        let row = NSStackView(views: [label, NSView(), control])
+        row.heightAnchor.constraint(greaterThanOrEqualToConstant: 38).isActive = true
+        return row
+    }
+
+    func addGroup(_ rows: [NSStackView]) {
+        let group = NSBox()
+        group.titlePosition = .noTitle
+        group.contentViewMargins = NSSize(width: 12, height: 0)
+        let list = NSStackView()
+        list.orientation = .vertical
+        list.alignment = .leading
+        list.spacing = 0
+        for row in rows {
+            if !list.arrangedSubviews.isEmpty {
+                let line = NSBox()
+                line.boxType = .separator
+                list.addArrangedSubview(line)
+                line.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
+            }
+            row.spacing = 8
+            row.edgeInsets = NSEdgeInsets(top: 9, left: 0, bottom: 9, right: 0)
+            list.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
+        }
+        group.contentView = list
+        group.widthAnchor.constraint(equalToConstant: SettingsController.contentWidth).isActive = true
+        addArrangedSubview(group)
+    }
+
+    func addRow(_ views: [NSView]) {
+        let row = NSStackView(views: views)
+        row.spacing = 8
+        row.widthAnchor.constraint(equalToConstant: SettingsController.contentWidth).isActive = true
+        addArrangedSubview(row)
     }
 }

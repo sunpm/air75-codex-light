@@ -47,11 +47,9 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
         let button = item.button!
         button.image = menuIcon()
         let menu = NSMenu()
-        menu.addItem(withTitle: "关于 Air75 Signal", action: #selector(showAbout), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",").target = self
         checkUpdates.target = updates
         menu.addItem(checkUpdates)
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "退出 Air75 Signal", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
         item.menu = menu
@@ -129,20 +127,8 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
         settings.refreshLogin()
     }
 
-    private func activateApp() {
-        if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
-    }
-
-    @objc private func showAbout() {
-        let link = NSAttributedString(string: "GitHub", attributes: [
-            .link: URL(string: "https://github.com/sunpm/air75-signal")!
-        ])
-        activateApp()
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: link])
-    }
-
     @objc private func showSettings() {
-        activateApp()
+        if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
         window.makeKeyAndOrderFront(nil)
     }
 

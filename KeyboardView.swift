@@ -104,12 +104,20 @@ final class KeyboardView: NSView {
         element.setAccessibilityRole(.staticText)
         element.setAccessibilityParent(self)
         element.setAccessibilityLabel(key.cap.title)
-        // The artwork is flipped, but accessibility uses the parent's lower-left origin.
-        var frame = key.rect.applying(artworkTransform)
-        frame.origin.y = bounds.height - frame.maxY
-        element.setAccessibilityFrameInParentSpace(frame)
         return element
     }
+
+    override func layout() {
+        super.layout()
+        guard heatmap else { return }
+        // The artwork is flipped, but accessibility uses the parent's lower-left origin.
+        for (key, element) in zip(Self.layout, keyElements) {
+            var frame = key.rect.applying(artworkTransform)
+            frame.origin.y = bounds.height - frame.maxY
+            element.setAccessibilityFrameInParentSpace(frame)
+        }
+    }
+
     private var pressed = Set<Int>()
     private var counts = [Int: Int]()
     private var tracking: NSTrackingArea?
@@ -261,19 +269,28 @@ final class KeyboardView: NSView {
             NSGraphicsContext.restoreGraphicsState()
         }
         guard lit, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-        let scale = bounds.width / 848
-        let led = NSBezierPath(roundedRect: NSRect(x: 24 * scale, y: 42 * scale, width: 5 * scale, height: 48 * scale),
-                               xRadius: 2.5 * scale, yRadius: 2.5 * scale)
+        let lens = Self.leftLens.applying(artworkTransform)
+        let led = Self.indicatorPath(lens)
         NSGraphicsContext.saveGraphicsState()
         let glow = NSShadow()
-        glow.shadowColor = NSColor(rgb: 0x00D9EC)
-        glow.shadowBlurRadius = 14 * scale
         glow.shadowOffset = .zero
+        glow.shadowColor = NSColor(rgb: 0x00CBCF).withAlphaComponent(0.85)
+        glow.shadowBlurRadius = 2.6 * lens.width
         glow.set()
-        NSColor(rgb: 0x6DFFFF).setFill()
+        NSColor(rgb: 0x00FBF4).setFill()
         led.fill()
-        led.fill()
+        glow.shadowBlurRadius = lens.width
+        glow.set()
+        let core = lens.insetBy(dx: lens.width * 0.2, dy: lens.width * 0.24)
+        NSColor(rgb: 0xC6FFFF).setFill()
+        Self.indicatorPath(core).fill()
         NSGraphicsContext.restoreGraphicsState()
+    }
+
+    private static let leftLens = NSRect(x: 21.3, y: 40.8, width: 5.9, height: 46.4)
+
+    private static func indicatorPath(_ rect: NSRect) -> NSBezierPath {
+        NSBezierPath(roundedRect: rect, xRadius: rect.width / 2, yRadius: rect.width / 2)
     }
 
     private static func drawKeyboard(_ finish: Finish, frequencies: [Int: Int]?) {
@@ -296,9 +313,16 @@ final class KeyboardView: NSView {
         lid.stroke()
         NSColor(rgb: 0x1A1B20).setFill()
         NSBezierPath(roundedRect: NSRect(x: 30, y: 38, width: 788, height: 302), xRadius: 8, yRadius: 8).fill()
-        for x: CGFloat in [24, 819] {
-            NSColor(rgb: 0x393B40).setFill()
-            NSBezierPath(roundedRect: NSRect(x: x, y: 42, width: 5, height: 48), xRadius: 2.5, yRadius: 2.5).fill()
+        let rightLens = leftLens.offsetBy(dx: 2 * (chassis.midX - leftLens.midX), dy: 0)
+        let glass = NSGradient(colors: [NSColor(rgb: 0x32393E), NSColor(rgb: 0x697176), NSColor(rgb: 0x30363A)])!
+        for lens in [leftLens, rightLens] {
+            let slot = indicatorPath(lens.insetBy(dx: -0.8, dy: -0.8))
+            shell.shade(0.38).setStroke()
+            slot.lineWidth = 1
+            slot.stroke()
+            NSColor(rgb: 0x15191C).setFill()
+            slot.fill()
+            glass.draw(in: indicatorPath(lens), angle: 0)
         }
 
         let peak = Double(frequencies?.values.max() ?? 1)

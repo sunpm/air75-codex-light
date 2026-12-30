@@ -6,7 +6,7 @@ enum Phase: String, CaseIterable {
     var title: String {
         switch self {
         case .working: return "工作中"
-        case .waiting: return "等待回复"
+        case .waiting: return "等待确认"
         case .completed: return "已完成"
         case .stopped: return "失败或中断"
         }
@@ -25,7 +25,7 @@ enum Phase: String, CaseIterable {
                let value = effects.first(where: { $0.rawValue == saved }) { return value }
             switch self {
             case .working: return .steady
-            case .waiting: return .slow
+            case .waiting: return .fast
             case .completed: return .three
             case .stopped: return .five
             }
