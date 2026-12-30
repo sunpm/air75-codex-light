@@ -9,17 +9,17 @@
 	<key>CFBundleIdentifier</key>
 	<string>com.sunpm.air75-codex-light</string>
 	<key>CFBundleName</key>
-	<string>Air75 Codex Light</string>
+	<string>Air75 Signal</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.4.0</string>
+	<string>0.4.1</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh-Hans</string>
 	<key>SUFeedURL</key>
-	<string>https://github.com/sunpm/air75-codex-light/releases/latest/download/appcast.xml</string>
+	<string>https://github.com/sunpm/air75-signal/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>9idW9Xq+VsJ0mldtqa6yUW3Uj6CozcYle2PO19m3npg=</string>
 	<key>SUEnableAutomaticChecks</key>

@@ -6,6 +6,12 @@
 
 程序通过开关大写提示，让左侧灯条在固定提示色与键盘原有效果之间切换。空闲时保持原灯效。提示色与原色接近时，闪烁可能不明显。连接和电量提示仍由键盘控制。
 
+## 调整键盘自带的侧灯
+
+使用[默认键位](https://github.com/nuphy-src/qmk_firmware/blob/f1856912d603800eaca227ae2e1c5c8548fdf261/keyboards/nuphy/air75_v2/ansi/keymaps/via/keymap.c#L28-L65)时，按住 `Fn` 和 `M`，反复按 `←` 切换到呼吸模式。保持按住 `Fn` 和 `M`，按 `→` 换色，按 `↑` 或 `↓` 调亮度，按 `,` 或 `.` 调速度。
+
+这些设置控制两侧的背景灯效。[任务提示亮起时](https://github.com/nuphy-src/qmk_firmware/blob/f1856912d603800eaca227ae2e1c5c8548fdf261/keyboards/nuphy/air75_v2/ansi/side.c#L839-L874)，左侧会直接切到固定提示色，无法随任务状态换色或渐亮渐暗。
+
 ## 原厂接口
 
 - Air75 V2 的蓝牙 HID 输出报告 1 提供五个标准键盘指示位。实机描述符未列出 QMK Raw HID 接口，也未标明用于设置侧灯 RGB 的功能报告。

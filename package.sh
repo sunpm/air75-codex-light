@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-bundle="dist/Air75 Codex Light.app"
+bundle="dist/Air75 Signal.app"
 icons="dist/AppIcon.iconset"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources" "$bundle/Contents/Frameworks" "$icons"
 
@@ -21,7 +21,7 @@ cp Info.plist "$bundle/Contents/"
 codesign --force --sign - "$bundle"
 codesign --verify --deep --strict "$bundle"
 cp UPDATING.md Bluetooth.md LICENSE-capslight dist/
-sed 's|src="Assets/|src="https://raw.githubusercontent.com/sunpm/air75-codex-light/main/Assets/|g' README.md > dist/README.md
+sed 's|src="Assets/|src="https://raw.githubusercontent.com/sunpm/air75-signal/main/Assets/|g' README.md > dist/README.md
 cd dist
 # Sparkle.framework relies on symlinks for its versioned bundle layout.
-zip -q -X -y -r -FS air75-macos-arm64.zip "Air75 Codex Light.app" air75 README.md UPDATING.md Bluetooth.md LICENSE-capslight
+zip -q -X -y -r -FS air75-macos-arm64.zip "Air75 Signal.app" air75 README.md UPDATING.md Bluetooth.md LICENSE-capslight

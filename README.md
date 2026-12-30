@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="Assets/AppIcon.png" width="112" alt="Air75 Codex Light">
+  <img src="Assets/AppIcon.png" width="112" alt="Air75 Signal">
 </p>
 
-<h1 align="center">Air75 Codex Light</h1>
+<h1 align="center">Air75 Signal</h1>
 
 <p align="center">看一眼 NuPhy Air75 V2 的左侧灯条，就知道 Codex 在工作、等你回复，还是已经完成。</p>
 
 <p align="center">
-  <a href="https://github.com/sunpm/air75-codex-light/releases/latest/download/air75-macos-arm64.zip"><strong>下载 Mac 版</strong></a> ·
+  <a href="https://github.com/sunpm/air75-signal/releases/latest/download/air75-macos-arm64.zip"><strong>下载 Mac 版</strong></a> ·
   <a href="UPDATING.md">安装与常见问题</a> ·
-  <a href="https://github.com/sunpm/air75-codex-light/releases">更新记录</a> ·
-  <a href="https://github.com/sunpm/air75-codex-light/issues">反馈问题</a>
+  <a href="https://github.com/sunpm/air75-signal/releases">更新记录</a> ·
+  <a href="https://github.com/sunpm/air75-signal/issues">反馈问题</a>
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@
 
 支持 Apple 芯片的 Mac，需 macOS 13 或更高版本。键盘通过蓝牙连接，无需更换原厂固件。
 
-1. 下载 [air75-macos-arm64.zip](https://github.com/sunpm/air75-codex-light/releases/latest/download/air75-macos-arm64.zip)，解压后将 **Air75 Codex Light.app** 拖入「应用程序」并打开。
+1. 下载 [air75-macos-arm64.zip](https://github.com/sunpm/air75-signal/releases/latest/download/air75-macos-arm64.zip)，解压后将 **Air75 Signal.app** 拖入「应用程序」并打开。
 
    > 如果 Mac 提示无法验证开发者，点 **「完成」**，不要点「移到废纸篓」。[查看首次打开和权限设置方法](UPDATING.md)
 
@@ -93,7 +93,7 @@
 
 安装 Xcode 命令行工具后运行 `./package.sh`，产物位于 `dist/air75-macos-arm64.zip`。应用使用本地签名，未经 Apple 公证。首次打包会下载并校验 [Sparkle](https://sparkle-project.org/) 的官方发行包。
 
-[GitHub Actions](https://github.com/sunpm/air75-codex-light/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时只打包。正式发布时，在附注标签（例如 `v0.4.0`）中写明本版变化。推送标签后，GitHub 会自动签名、验签，并将安装包和更新清单发布到 [Releases](https://github.com/sunpm/air75-codex-light/releases)。
+[GitHub Actions](https://github.com/sunpm/air75-signal/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时只打包。正式发布时，在附注标签（例如 `v0.4.0`）中写明本版变化。推送标签后，GitHub 会自动签名、验签，并将安装包和更新清单发布到 [Releases](https://github.com/sunpm/air75-signal/releases)。
 
 ## 致谢
 

@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 archive=air75-macos-arm64.zip
 version=$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)
 account=$(plutil -extract CFBundleIdentifier raw -o - Info.plist)
-url="https://github.com/sunpm/air75-codex-light/releases/download/v$version/"
+url="https://github.com/sunpm/air75-signal/releases/download/v$version/"
 private_key=
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     private_key=${SPARKLE_PRIVATE_ED_KEY:?未配置 SPARKLE_PRIVATE_ED_KEY}

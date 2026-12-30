@@ -47,13 +47,13 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
         let button = item.button!
         button.image = menuIcon()
         let menu = NSMenu()
-        menu.addItem(withTitle: "关于 Air75 Codex Light", action: #selector(showAbout), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "关于 Air75 Signal", action: #selector(showAbout), keyEquivalent: "").target = self
         checkUpdates.target = updates
         menu.addItem(checkUpdates)
         menu.addItem(.separator())
         menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "退出 Air75 Codex Light", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        menu.addItem(withTitle: "退出 Air75 Signal", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
         item.menu = menu
         let mainMenu = NSMenu()
         let application = NSMenuItem()
@@ -100,7 +100,7 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
             return true
         }
         icon.isTemplate = true
-        icon.accessibilityDescription = "Air75 Codex Light"
+        icon.accessibilityDescription = "Air75 Signal"
         return icon
     }
 
@@ -134,7 +134,7 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
 
     @objc private func showAbout() {
         let link = NSAttributedString(string: "GitHub", attributes: [
-            .link: URL(string: "https://github.com/sunpm/air75-codex-light")!
+            .link: URL(string: "https://github.com/sunpm/air75-signal")!
         ])
         activateApp()
         NSApp.orderFrontStandardAboutPanel(options: [.credits: link])

@@ -67,4 +67,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" air75-macos-arm64.zip appcast.xml \
             --verify-tag --title "$GITHUB_REF_NAME" --latest --notes-from-tag \
-            --notes '> 首次打开被拦截或键盘灯不亮？请查看[安装与常见问题](https://github.com/sunpm/air75-codex-light/blob/main/UPDATING.md)。'
+            --notes '> 首次打开被拦截或键盘灯不亮？请查看[安装与常见问题](https://github.com/sunpm/air75-signal/blob/main/UPDATING.md)。'
