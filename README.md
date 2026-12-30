@@ -91,7 +91,9 @@
 
 ## 从源码构建
 
-安装 Xcode 命令行工具后运行 `./package.sh`，产物位于 `dist/air75-macos-arm64.zip`。应用使用本地签名，未经 Apple 公证。首次打包会下载并校验 [Sparkle](https://sparkle-project.org/) 的官方发行包。
+安装 Xcode 命令行工具后运行 `./package.sh`，产物位于 `dist/air75-macos-arm64.zip`。本地构建默认使用临时签名。首次打包会下载并校验 [Sparkle](https://sparkle-project.org/) 的官方发行包。
+
+正式版使用固定的自签名证书，未经 Apple 公证。发布时，仓库的 Actions Secrets 需要配置同一份证书及私钥（`MACOS_SIGNING_P12`，Base64 编码的 PKCS#12 文件）和密码（`MACOS_SIGNING_PASSWORD`）。更换证书会影响已有的输入监控授权。
 
 [GitHub Actions](https://github.com/sunpm/air75-signal/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时只打包。正式发布时，在附注标签（例如 `v0.4.0`）中写明本版变化。推送标签后，GitHub 会自动签名、验签，并将安装包和更新清单发布到 [Releases](https://github.com/sunpm/air75-signal/releases)。
 

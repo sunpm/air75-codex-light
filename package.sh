@@ -18,7 +18,15 @@ swiftc -O -target arm64-apple-macosx13.0 -F dist/sparkle \
     -Xlinker -rpath -Xlinker '@executable_path/../Frameworks' ./*.swift -o "$bundle/Contents/MacOS/Air75"
 swiftc -O -target arm64-apple-macosx13.0 -D CLI main.swift Air75.swift Effects.swift Sessions.swift -o dist/air75
 cp Info.plist "$bundle/Contents/"
-codesign --force --sign - "$bundle"
+if [[ -n "${MACOS_SIGNING_KEYCHAIN:-}" ]]; then
+    # macOS 按签名证书识别授权过的应用。同名证书也不能替换原证书。
+    signing=(--keychain "$MACOS_SIGNING_KEYCHAIN" --sign B7B640C381957DCD76621441559FC4352ABC572C --timestamp=none)
+    codesign --force "${signing[@]}" --identifier com.sunpm.air75-signal.cli dist/air75
+    codesign --verify --strict dist/air75
+else
+    signing=(--sign -)
+fi
+codesign --force "${signing[@]}" "$bundle"
 codesign --verify --deep --strict "$bundle"
 cp UPDATING.md Bluetooth.md LICENSE-capslight dist/
 sed 's|src="Assets/|src="https://raw.githubusercontent.com/sunpm/air75-signal/main/Assets/|g' README.md > dist/README.md

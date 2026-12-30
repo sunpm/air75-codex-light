@@ -28,8 +28,27 @@ jobs:
             echo "::error::SPARKLE_PUBLIC_ED_KEY 与 Info.plist 中的 SUPublicEDKey 不一致"
             exit 1
           fi
+      - name: 导入发布证书
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          MACOS_SIGNING_P12: ${{ secrets.MACOS_SIGNING_P12 }}
+          MACOS_SIGNING_PASSWORD: ${{ secrets.MACOS_SIGNING_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/air75.keychain-db"
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "${MACOS_SIGNING_P12:?未配置 MACOS_SIGNING_P12}" | base64 -D > "$RUNNER_TEMP/air75.p12"
+          security import "$RUNNER_TEMP/air75.p12" -k "$keychain" -T /usr/bin/codesign \
+            -P "${MACOS_SIGNING_PASSWORD:?未配置 MACOS_SIGNING_PASSWORD}"
+          rm "$RUNNER_TEMP/air75.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          echo "MACOS_SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
       - name: 编译并打包
         run: ./package.sh
+      - name: 清理发布钥匙串
+        if: always() && env.MACOS_SIGNING_KEYCHAIN != ''
+        run: security delete-keychain "$MACOS_SIGNING_KEYCHAIN"
       - name: 签署并验证更新包与清单
         if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
