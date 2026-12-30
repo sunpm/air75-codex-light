@@ -37,12 +37,15 @@ jobs:
           keychain="$RUNNER_TEMP/air75.keychain-db"
           password=$(openssl rand -hex 32)
           security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
           printf '%s' "${MACOS_SIGNING_P12:?未配置 MACOS_SIGNING_P12}" | base64 -D > "$RUNNER_TEMP/air75.p12"
           security import "$RUNNER_TEMP/air75.p12" -k "$keychain" -T /usr/bin/codesign \
             -P "${MACOS_SIGNING_PASSWORD:?未配置 MACOS_SIGNING_PASSWORD}"
           rm "$RUNNER_TEMP/air75.p12"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain"
+          security find-identity -p codesigning "$keychain"
           echo "MACOS_SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
       - name: 编译并打包
         run: ./package.sh
