@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   package:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - name: 核对发布标签和更新公钥
@@ -54,6 +54,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
@@ -64,4 +67,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" air75-macos-arm64.zip appcast.xml \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --latest \
-            --notes '下载 air75-macos-arm64.zip 并解压。首次安装或从 0.3.0 及更早版本升级，请参阅[安装与更新说明](https://github.com/sunpm/air75-codex-light#应用更新)。'
+            --notes-file UPDATING.md

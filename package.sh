@@ -20,7 +20,7 @@ swiftc -O -target arm64-apple-macosx13.0 -D CLI main.swift Air75.swift Effects.s
 cp Info.plist "$bundle/Contents/"
 codesign --force --sign - "$bundle"
 codesign --verify --deep --strict "$bundle"
-cp README.md Bluetooth.md LICENSE-capslight dist/
+cp README.md UPDATING.md Bluetooth.md LICENSE-capslight dist/
 cd dist
 # Sparkle.framework relies on symlinks for its versioned bundle layout.
-zip -q -X -y -r -FS air75-macos-arm64.zip "Air75 Codex Light.app" air75 README.md Bluetooth.md LICENSE-capslight
+zip -q -X -y -r -FS air75-macos-arm64.zip "Air75 Codex Light.app" air75 README.md UPDATING.md Bluetooth.md LICENSE-capslight

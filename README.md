@@ -2,11 +2,13 @@
 
 让 NuPhy Air75 V2 的左侧灯条显示 Codex 任务状态。使用蓝牙和原厂固件，空闲时保留键盘原来的灯效。
 
-## 使用
+## 安装与使用
 
-1. 从 [Releases](https://github.com/sunpm/air75-codex-light/releases/latest) 下载 `air75-macos-arm64.zip` 并解压。
+> **首次打开时，如果 macOS 提示无法验证开发者或无法检查 App，请点「完成」，不要点「移到废纸篓」。** 确认安装包来自本项目且未被修改后，打开「系统设置 → 隐私与安全性」，找到 Air75 Codex Light，点「仍要打开」。[查看分步说明](UPDATING.md)
+
+1. 从 [Releases](https://github.com/sunpm/air75-codex-light/releases/latest) 下载 `air75-macos-arm64.zip`，解压后将 **Air75 Codex Light.app** 拖入「应用程序」。
 2. 打开 **Air75 Codex Light.app**。在「灯效」页选择提示节奏，屏幕上的键盘会立即预览。点击行尾的播放键可重播。
-3. 要让实体键盘同步闪烁，点「开启输入监控…」，在「系统设置 → 隐私与安全 → 输入监控」中打开 Air75 Codex Light 的开关。按系统提示重新打开应用。
+3. 要让实体键盘同步闪烁，点「开启输入监控…」，在「系统设置 → 隐私与安全性 → 输入监控」中打开 Air75 Codex Light 的开关。按系统提示重新打开应用。
 
 选择会自动保存。关闭窗口后，点击菜单栏的键帽图标，选择「设置…」可以回到上次查看的页面。若系统列表里没有当前版本，可在「设备」页点击文件夹按钮，再将它添加到输入监控列表。
 
@@ -67,8 +69,6 @@
 安装 Xcode 命令行工具后运行 `./package.sh`，产物位于 `dist/air75-macos-arm64.zip`。首次打包会下载并校验 [Sparkle](https://sparkle-project.org/) 的官方发行包。
 
 [GitHub Actions](https://github.com/sunpm/air75-codex-light/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时只打包。推送与应用版本一致的正式标签（例如 `v0.4.0`）后，GitHub 自动签署并验证更新包和清单，再把两个附件一起发布到 [Releases](https://github.com/sunpm/air75-codex-light/releases)。
-
-密钥配置、备份恢复和发版步骤见[更新签名与发布教程](https://github.com/sunpm/air75-codex-light/blob/main/UPDATING.md)。
 
 ## 致谢
 
