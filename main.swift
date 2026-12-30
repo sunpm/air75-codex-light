@@ -80,23 +80,24 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
     }
 
     private func menuIcon() -> NSImage {
-        let icon = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
+        let icon = NSImage(size: NSSize(width: 20, height: 18), flipped: true) { _ in
             NSColor.black.setStroke()
-            let frame = NSBezierPath(roundedRect: NSRect(x: 3.75, y: 1.75, width: 15, height: 14.5), xRadius: 3.5, yRadius: 3.5)
+            let frame = NSBezierPath()
             frame.lineWidth = 1.5
+            frame.lineCapStyle = .round
+            frame.move(to: NSPoint(x: 1.75, y: 15.25))
+            frame.line(to: NSPoint(x: 1.75, y: 6.5))
+            frame.curve(to: NSPoint(x: 5.5, y: 2.75), controlPoint1: NSPoint(x: 1.75, y: 4.05),
+                        controlPoint2: NSPoint(x: 3.05, y: 2.75))
+            frame.line(to: NSPoint(x: 18.25, y: 2.75))
             frame.stroke()
-            let mark = NSBezierPath()
-            mark.lineWidth = 1.8
-            mark.lineCapStyle = .round
-            mark.lineJoinStyle = .round
-            mark.move(to: NSPoint(x: 1, y: 6))
-            mark.line(to: NSPoint(x: 1, y: 12))
-            mark.move(to: NSPoint(x: 7.5, y: 12))
-            mark.line(to: NSPoint(x: 10.5, y: 9))
-            mark.line(to: NSPoint(x: 7.5, y: 6))
-            mark.move(to: NSPoint(x: 12, y: 6))
-            mark.line(to: NSPoint(x: 15, y: 6))
-            mark.stroke()
+
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 4, y: 5, width: 2, height: 5.5), xRadius: 1, yRadius: 1).fill()
+            for x: CGFloat in [7.5, 14] {
+                NSBezierPath(roundedRect: NSRect(x: x, y: 5, width: 5, height: 5.5), xRadius: 1.2, yRadius: 1.2).fill()
+                NSBezierPath(roundedRect: NSRect(x: x, y: 12, width: 5, height: 4), xRadius: 1.1, yRadius: 1.1).fill()
+            }
             return true
         }
         icon.isTemplate = true
