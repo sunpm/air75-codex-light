@@ -32,7 +32,15 @@
 
 支持 Apple 芯片的 Mac，需 macOS 13 或更高版本。键盘通过蓝牙连接，无需更换原厂固件。
 
-1. 下载 [air75-macos-arm64.zip](https://github.com/sunpm/air75-signal/releases/latest/download/air75-macos-arm64.zip)，解压后将 **Air75 Signal.app** 拖入「应用程序」并打开。
+使用 Homebrew 安装应用和 `air75` 命令行工具。
+
+```sh
+brew install --cask sunpm/tap/air75-signal
+```
+
+也可以下载 [air75-macos-arm64.zip](https://github.com/sunpm/air75-signal/releases/latest/download/air75-macos-arm64.zip)，解压后将 **Air75 Signal.app** 拖入「应用程序」。
+
+1. 从「应用程序」打开 **Air75 Signal**。
 
    > 如果 Mac 提示无法验证开发者，点 **「完成」**，不要点「移到废纸篓」。[查看首次打开和权限设置方法](UPDATING.md)
 
@@ -79,7 +87,7 @@
 
 ## 命令行
 
-命令行工具可独立运行。使用它监听任务前先退出菜单栏应用，避免两边同时控制键盘。
+通过 Homebrew 安装后，直接运行 `air75`。使用 ZIP 包时，在解压目录中运行 `./air75`。监听任务前先退出菜单栏应用，避免两边同时控制键盘。
 
 | 命令 | 用途 |
 | --- | --- |
@@ -96,6 +104,8 @@
 正式版使用固定的自签名证书，未经 Apple 公证。发布时，仓库的 Actions Secrets 需要配置同一份证书及私钥（`MACOS_SIGNING_P12`，Base64 编码的 PKCS#12 文件）和密码（`MACOS_SIGNING_PASSWORD`）。更换证书会影响已有的输入监控授权。
 
 [GitHub Actions](https://github.com/sunpm/air75-signal/actions/workflows/package.yml) 在拉取请求、推送到 main 和手动触发时只打包。正式发布时，在附注标签（例如 `v0.4.0`）中写明本版变化。推送标签后，GitHub 会自动签名、验签，并将安装包和更新清单发布到 [Releases](https://github.com/sunpm/air75-signal/releases)。
+
+正式版发布成功后，`homebrew` 任务使用 Actions Secret `HOMEBREW_TAP_KEY` 中的专用部署密钥，将 ZIP 的版本号和 SHA256 同步到 [Homebrew Tap](https://github.com/sunpm/homebrew-tap)。同步失败时，重跑失败的任务即可。
 
 ## 鸣谢
 

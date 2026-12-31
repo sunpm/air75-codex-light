@@ -90,3 +90,9 @@ jobs:
           gh release create "$GITHUB_REF_NAME" air75-macos-arm64.zip appcast.xml \
             --verify-tag --title "$GITHUB_REF_NAME" --latest --notes-from-tag \
             --notes '> 首次打开被拦截或键盘灯不亮？请查看[安装与常见问题](https://github.com/sunpm/air75-signal/blob/main/UPDATING.md)。'
+
+  homebrew:
+    needs: release
+    uses: sunpm/homebrew-tap/.github/workflows/update-cask.yml@c73e1ebb0f305bab888d76a11a356ce9bd1f8cb7
+    secrets:
+      HOMEBREW_TAP_KEY: ${{ secrets.HOMEBREW_TAP_KEY }}

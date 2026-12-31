@@ -4,7 +4,15 @@
 
 需要搭载 Apple 芯片的 Mac、macOS 13 或更高版本，以及通过蓝牙连接的 NuPhy Air75 V2。
 
-下载 [air75-macos-arm64.zip](https://github.com/sunpm/air75-signal/releases/latest/download/air75-macos-arm64.zip)，解压后将 **Air75 Signal.app** 拖入「应用程序」，再从那里双击打开。启动后，点击菜单栏的键盘图标即可进入「设置…」。
+使用 Homebrew 安装。
+
+```sh
+brew install --cask sunpm/tap/air75-signal
+```
+
+也可以下载 [air75-macos-arm64.zip](https://github.com/sunpm/air75-signal/releases/latest/download/air75-macos-arm64.zip)，解压后将 **Air75 Signal.app** 拖入「应用程序」。
+
+从「应用程序」打开 **Air75 Signal**，点击菜单栏的键盘图标即可进入「设置…」。
 
 ## 首次打开时，Mac 提示「Apple 无法验证」
 
@@ -54,6 +62,6 @@
 
 从 0.4.0 更新后，访达可能仍显示旧文件名。打开「设置…」，在「关于」页查看版本号。显示 0.4.1 或更高版本就无需重新安装。
 
-命令行工具需要从新版压缩包中单独替换。
+应用内更新只更新菜单栏应用。要一起更新 `air75` 命令行工具，通过 Homebrew 安装的用户可退出应用后运行 `brew upgrade --cask sunpm/tap/air75-signal`。手动安装的用户需从新版压缩包中替换 `air75`。
 
 如果仍有问题，请在 [Issues](https://github.com/sunpm/air75-signal/issues) 中附上 macOS 版本、应用版本和提示原文。
