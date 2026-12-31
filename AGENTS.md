@@ -10,7 +10,7 @@
 
 ## 交互与结构
 
-- [菜单栏](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar)和[菜单](https://developer.apple.com/design/human-interface-guidelines/menus)使用原生菜单、模板图标、标准命令名称和快捷键。正式应用保留单个状态项，重新打开应用也能进入设置。设置窗口关闭后保留后台功能，退出时结束进程。
+- [菜单栏](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar)和[菜单](https://developer.apple.com/design/human-interface-guidelines/menus)使用原生菜单、模板图标、标准命令名称和快捷键。正式应用保留单个状态项，只有「设置…」命令打开设置窗口。设置窗口关闭后保留后台功能，退出时结束进程。
 - [设置](https://developer.apple.com/design/human-interface-guidelines/settings)按任务分组，修改即时生效。工具栏常驻、不可定制，明确当前页，窗口标题随页面更新。恢复上次查看的页面，按内容调整窗口大小，避免无意义的横向跳动。
 - [布局](https://developer.apple.com/design/human-interface-guidelines/layout)使用 Auto Layout、系统间距、控件固有尺寸和对齐矩形。区分可见边界、焦点环和阴影。表单、日期、菜单、分段选择和按钮优先使用对应的原生控件，使用公开 API，保留 macOS 13 回退路径。
 - [文案](https://developer.apple.com/design/human-interface-guidelines/writing)沿用系统术语，用操作结果命名命令，省略号表示继续操作。状态用可读文本呈现。不可撤销的清除操作使用[系统提醒](https://developer.apple.com/design/human-interface-guidelines/alerts)，明确对象、范围和取消途径。

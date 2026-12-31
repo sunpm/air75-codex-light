@@ -27,16 +27,13 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
         window.toolbar?.allowsUserCustomization = false
         window.collectionBehavior = [.fullScreenNone, .fullScreenDisallowsTiling]
         window.isReleasedWhenClosed = false
+        window.isRestorable = false
         settings.restorePane()
         window.center()
         history.changed = { [weak self] in self?.settings.refreshKeys() }
         settings.monitoringChanged = { [weak self] in self?.updateMonitoring() }
         player.display = { [weak self] in self?.settings.lightChanged() }
-        let event = NSAppleEventManager.shared().currentAppleEvent
-        let launchedAtLogin = event?.eventID == kAEOpenApplication &&
-            event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         poll()
-        if !launchedAtLogin { showSettings() }
         NotificationCenter.default.addObserver(self, selector: #selector(visibilityChanged),
                                                name: NSWindow.didChangeOcclusionStateNotification, object: window)
         Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.history.flush() }
@@ -130,11 +127,6 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
     @objc private func showSettings() {
         if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
         window.makeKeyAndOrderFront(nil)
-    }
-
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        showSettings()
-        return true
     }
 
     func applicationWillTerminate(_ notification: Notification) {
