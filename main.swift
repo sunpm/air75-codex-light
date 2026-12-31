@@ -48,7 +48,8 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         configureMenus()
-        window.toolbarStyle = .preference
+        window.toolbarStyle = .unified
+        window.titleVisibility = .hidden
         window.contentViewController = settings
         window.toolbar?.allowsUserCustomization = false
         window.collectionBehavior = [.fullScreenNone, .fullScreenDisallowsTiling]

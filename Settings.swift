@@ -3,7 +3,9 @@ import Sparkle
 import IOKit.hidsystem
 
 final class SettingsController: NSTabViewController {
-    static let contentWidth: CGFloat = 492
+    static let contentWidth: CGFloat = 532
+    private static let panesID = NSToolbarItem.Identifier("SettingsPanes")
+    private let navigation = NSSegmentedControl()
     private static let inset: CGFloat = 24
     static let paneWidth = contentWidth + 2 * inset
     var monitoringChanged: () -> Void = {}
@@ -45,7 +47,7 @@ final class SettingsController: NSTabViewController {
         let effects = NSStackView()
         effects.orientation = .vertical
         effects.alignment = .leading
-        effects.spacing = 14
+        effects.spacing = 16
         for button in [permission, accessLink] {
             button.target = self
             button.action = #selector(openPrivacy)
@@ -59,7 +61,7 @@ final class SettingsController: NSTabViewController {
         caption.font = .systemFont(ofSize: 12, weight: .medium)
         caption.textColor = .secondaryLabelColor
         effects.addArrangedSubview(preview)
-        separate(effects)
+        var effectRows = [NSStackView]()
         for (index, phase) in Phase.allCases.enumerated() {
             let selector = NSPopUpButton()
             selector.addItems(withTitles: phase.effects.map(\.rawValue))
@@ -68,24 +70,22 @@ final class SettingsController: NSTabViewController {
             selector.tag = index
             selector.setAccessibilityLabel(phase.title)
             selector.selectItem(withTitle: phase.effect.rawValue)
-            selector.widthAnchor.constraint(equalToConstant: 180).isActive = true
+            selector.widthAnchor.constraint(equalToConstant: 142).isActive = true
             let button = NSButton(image: NSImage(systemSymbolName: "play.fill", accessibilityDescription: "预览" + phase.title)!,
                                   target: self, action: #selector(playEffect))
             button.tag = index
-            let effectRow = row(phase.title, selector, button)
             button.bezelStyle = .circular
             button.controlSize = .large
             button.symbolConfiguration = .init(pointSize: 11, weight: .medium)
             button.toolTip = "预览" + phase.title
-            button.isHidden = phase.effect == .none
+            button.isEnabled = phase.effect != .none
             buttons.append(button)
-            effectRow.detachesHiddenViews = false
-            effects.addArrangedSubview(effectRow)
+            effectRows.append(row(phase.title, selector, button))
         }
-        separate(effects)
+        effects.addGroup(effectRows)
         hardwareStatus.textColor = .secondaryLabelColor
         hardwareStatus.isHidden = true
-        effects.addArrangedSubview(row("实机灯效", hardwareStatus, permission))
+        effects.addGroup([row("实机灯效", hardwareStatus, permission)])
         addPane(effects, title: "灯效", symbol: "lightbulb")
         addPane(statistics, title: "按键统计", symbol: "chart.bar")
         statistics.modeChanged = { [weak self] in
@@ -115,6 +115,17 @@ final class SettingsController: NSTabViewController {
         about.spacing = 6
         about.setCustomSpacing(16, after: version)
         addPane(about, title: "关于", symbol: "info.circle")
+        navigation.segmentCount = tabViewItems.count
+        navigation.trackingMode = .selectOne
+        #if compiler(>=6.4)
+        if #available(macOS 27, *) { navigation.role = .tabs }
+        #endif
+        for (index, pane) in tabViewItems.enumerated() {
+            navigation.setLabel(pane.label, forSegment: index)
+            navigation.setImage(pane.image, forSegment: index)
+        }
+        navigation.target = self
+        navigation.action = #selector(selectPane)
     }
 
     func restorePane() {
@@ -176,23 +187,32 @@ final class SettingsController: NSTabViewController {
     }
 
     private func row(_ title: String, _ controls: NSView...) -> NSStackView {
-        let label = NSTextField(labelWithString: title)
-        let stack = NSStackView(views: [label, NSView()] + controls)
-        stack.widthAnchor.constraint(equalToConstant: Self.contentWidth).isActive = true
-        stack.spacing = 10
-        return stack
+        NSStackView(views: [NSTextField(labelWithString: title), NSView()] + controls)
     }
 
-    private func separate(_ stack: NSStackView) {
-        let divider = NSBox()
-        divider.boxType = .separator
-        stack.addArrangedSubview(divider)
-        divider.widthAnchor.constraint(equalToConstant: Self.contentWidth).isActive = true
+    @objc private func selectPane() {
+        selectedTabViewItemIndex = navigation.selectedSegment
     }
 
     override func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        let tabs = super.toolbarDefaultItemIdentifiers(toolbar)
-        return [.flexibleSpace] + tabs + [.flexibleSpace]
+        _ = super.toolbarDefaultItemIdentifiers(toolbar)
+        toolbar.displayMode = .iconOnly
+        toolbar.centeredItemIdentifiers = [Self.panesID]
+        return [Self.panesID]
+    }
+
+    override func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        super.toolbarAllowedItemIdentifiers(toolbar) + [Self.panesID]
+    }
+
+    override func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
+                          willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        guard id == Self.panesID else {
+            return super.toolbar(toolbar, itemForItemIdentifier: id, willBeInsertedIntoToolbar: flag)
+        }
+        let item = NSToolbarItem(itemIdentifier: id)
+        item.view = navigation
+        return item
     }
 
     override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
@@ -209,6 +229,7 @@ final class SettingsController: NSTabViewController {
     private func showPane(_ pane: NSTabViewItem) {
         guard let window = view.window, let size = pane.viewController?.preferredContentSize else { return }
         window.title = pane.label
+        navigation.selectedSegment = tabView.indexOfTabViewItem(pane)
         var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
         frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
         window.setFrame(frame, display: true)
@@ -256,7 +277,7 @@ final class SettingsController: NSTabViewController {
     @objc private func selectEffect(_ sender: NSPopUpButton) {
         let phase = Phase.allCases[sender.tag]
         phase.effect = phase.effects[sender.indexOfSelectedItem]
-        buttons[sender.tag].isHidden = phase.effect == .none
+        buttons[sender.tag].isEnabled = phase.effect != .none
         player.play(phase.effect, for: phase)
     }
 

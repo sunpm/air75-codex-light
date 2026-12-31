@@ -90,8 +90,9 @@ final class KeyboardView: NSView {
             if heatmap { updateKeyElements() }
         }
     }
-    var summaryChanged: ((String, Bool) -> Void)?
+    var summaryChanged: ((String) -> Void)?
     private var hovered: Int?
+    private var showsKeyboardFocus = false
     private var focused: Int? {
         didSet {
             hovered = nil
@@ -158,6 +159,7 @@ final class KeyboardView: NSView {
 
     override func becomeFirstResponder() -> Bool {
         guard heatmap else { return false }
+        showsKeyboardFocus = NSApp.currentEvent?.type == .keyDown
         focused = 0
         return true
     }
@@ -168,7 +170,7 @@ final class KeyboardView: NSView {
     }
 
     override var focusRingMaskBounds: NSRect {
-        guard let focused else { return .zero }
+        guard showsKeyboardFocus, let focused else { return .zero }
         return Self.layout[focused].rect.applying(artworkTransform)
     }
 
@@ -182,6 +184,7 @@ final class KeyboardView: NSView {
             window?.makeFirstResponder(nil)
             return
         }
+        showsKeyboardFocus = true
         let keys = Self.layout
         let current = keys[focused].rect
         switch event.specialKey {
@@ -215,6 +218,7 @@ final class KeyboardView: NSView {
     override func mouseDown(with event: NSEvent) {
         guard heatmap, let index = keyIndex(at: event) else { super.mouseDown(with: event); return }
         window?.makeFirstResponder(self)
+        showsKeyboardFocus = false
         focused = index
     }
 
@@ -238,9 +242,9 @@ final class KeyboardView: NSView {
             let key = Self.layout[index].cap
             let usage = key.usage
             let text = usage == 0 ? "Fn · 不单独上报" : "\(key.title) · \(counts[usage, default: 0]) 次"
-            summaryChanged?(text, !counts.isEmpty)
+            summaryChanged?(text)
         } else {
-            summaryChanged?("共 \(counts.values.reduce(0, +)) 次", !counts.isEmpty)
+            summaryChanged?("共 \(counts.values.reduce(0, +)) 次")
         }
     }
 

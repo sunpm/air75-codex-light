@@ -53,7 +53,10 @@ final class StatisticsPane: NSStackView {
         mode.action = #selector(selectKeyDisplay)
         mode.setAccessibilityLabel("按键显示")
         mode.segmentDistribution = .fillEqually
-        addRow([mode, NSView(), legend, summary, reset])
+        summary.alignment = .right
+        summary.lineBreakMode = .byTruncatingTail
+        summary.widthAnchor.constraint(equalToConstant: 142).isActive = true
+        addRow([glassTabs(mode), NSView(), legend, summary, reset])
         addArrangedSubview(keyboard)
 
         periods.selectedSegment = 0
@@ -93,8 +96,7 @@ final class StatisticsPane: NSStackView {
         periodLabel.isHidden = true
         dates.spacing = 5
         for item in [previous, selection, next, todayButton] { dates.addArrangedSubview(item) }
-        periods.widthAnchor.constraint(equalToConstant: 174).isActive = true
-        for item in [periods, NSView(), dates] { heatOptions.addArrangedSubview(item) }
+        for item in [glassTabs(periods), NSView(), dates] { heatOptions.addArrangedSubview(item) }
         heatOptions.widthAnchor.constraint(equalToConstant: SettingsController.contentWidth).isActive = true
         addArrangedSubview(heatOptions)
 
@@ -119,10 +121,7 @@ final class StatisticsPane: NSStackView {
         }
         legend.spacing = 5
         for item in [low, NSImageView(image: scale), high] { legend.addArrangedSubview(item) }
-        keyboard.summaryChanged = { [weak self] title, hasValues in
-            self?.summary.stringValue = title
-            self?.reset.isEnabled = hasValues
-        }
+        keyboard.summaryChanged = { [weak self] title in self?.summary.stringValue = title }
         selectKeyDisplay()
 
         let background = NSSwitch()
@@ -134,9 +133,26 @@ final class StatisticsPane: NSStackView {
 
     required init?(coder: NSCoder) { nil }
 
+    private func glassTabs(_ control: NSSegmentedControl) -> NSView {
+        control.widthAnchor.constraint(equalToConstant: 184).isActive = true
+        guard #available(macOS 26, *) else { return control }
+        control.controlSize = .large
+        control.borderShape = .capsule
+        let glass = NSGlassEffectView()
+        #if compiler(>=6.4)
+        if #available(macOS 27, *) {
+            glass.effectIsInteractive = true
+            control.role = .tabs
+        }
+        #endif
+        glass.cornerRadius = control.intrinsicContentSize.height / 2
+        glass.contentView = control
+        return glass
+    }
+
     @objc private func selectKeyDisplay() {
         let heat = mode.selectedSegment == 1
-        if !heat && window?.firstResponder === keyboard { window?.makeFirstResponder(mode) }
+        if !heat && window?.firstResponder === keyboard { window?.makeFirstResponder(nil) }
         heatOptions.isHidden = !heat
         legend.isHidden = !heat
         keyboard.heatmap = heat
@@ -174,7 +190,7 @@ final class StatisticsPane: NSStackView {
 
     private func updatePeriod() {
         datePicker.maxDate = history.today
-        reset.isHidden = !keyboard.heatmap || period != .day
+        reset.isHidden = !keyboard.heatmap
         guard keyboard.heatmap else { return }
         dates.isHidden = period == .all
         let day = selectedDay ?? history.today
@@ -207,6 +223,7 @@ final class StatisticsPane: NSStackView {
         if datePicker.maxDate != history.today { updatePeriod() }
         if keyboard.heatmap {
             let counts = includesToday ? pastCounts.merging(history.counts, uniquingKeysWith: +) : pastCounts
+            reset.isEnabled = period == .day && !counts.isEmpty
             keyboard.displayKeys(pressed: includesToday ? history.pressed : [], counts: counts)
         } else {
             keyboard.displayKeys(pressed: history.pressed, counts: history.counts)

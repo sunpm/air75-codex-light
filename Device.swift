@@ -41,6 +41,7 @@ final class DevicePane: NSStackView {
     private let battery = NSImageView()
     private let indicator = NSTextField(labelWithString: "")
     private let authorization = NSTextField(labelWithString: "")
+    private let purpose = NSTextField(labelWithString: "用于统计按键次数和控制指示灯。")
     private let swatches = NSSegmentedControl()
     private var product: String?
     private var nextRefresh = Date.distantPast
@@ -100,14 +101,12 @@ final class DevicePane: NSStackView {
         refreshLogin()
         let loginRow = switchRow("登录时启动", login)
         loginRow.addArrangedSubview(approval)
-        addGroup([loginRow, switchRow("自动检查更新", automaticChecks)])
 
         indicator.textColor = .secondaryLabelColor
         authorization.textColor = .secondaryLabelColor
         reveal.image = NSImage(systemSymbolName: "folder", accessibilityDescription: "在访达中显示应用")
         reveal.toolTip = "在访达中显示应用"
         reveal.imagePosition = .imageOnly
-        let purpose = NSTextField(labelWithString: "用于统计按键次数和控制指示灯。")
         purpose.font = .preferredFont(forTextStyle: .subheadline)
         purpose.textColor = .secondaryLabelColor
         let input = NSStackView(views: [NSTextField(labelWithString: "输入监控"), purpose])
@@ -118,6 +117,7 @@ final class DevicePane: NSStackView {
             NSStackView(views: [NSTextField(labelWithString: "左侧指示灯"), NSView(), indicator]),
             NSStackView(views: [input, NSView(), authorization, privacy, reveal])
         ])
+        addGroup([loginRow, switchRow("自动检查更新", automaticChecks)])
     }
 
     required init?(coder: NSCoder) { nil }
@@ -150,6 +150,7 @@ final class DevicePane: NSStackView {
     }
 
     func update(product name: String?, allowed: Bool) {
+        purpose.isHidden = allowed
         authorization.stringValue = allowed ? "已开启" : "未开启"
         canRead = name != nil && allowed
         if name != product {
