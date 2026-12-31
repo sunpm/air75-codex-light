@@ -74,6 +74,11 @@ final class LightPlayer {
         play(phase?.effect ?? .none)
     }
 
+    func restoreSteadyLight() {
+        guard hardwareEnabled, preview == nil, phase?.effect == .steady, !light.caps else { return }
+        write(true)
+    }
+
     func stop() {
         timer?.invalidate()
         timer = nil
@@ -98,16 +103,12 @@ final class LightPlayer {
         case .five: interval = 0.35; count = 5
         }
         write(true)
+        if effect == .steady && !temporary { return }
         var flashes = 1
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             guard let self else { return }
             if self.lit && count == flashes {
                 self.finish()
-                return
-            }
-            // Caps Lock can reset the LED while HID still reports our last write.
-            if effect == .steady {
-                if self.hardwareEnabled && !self.light.caps { self.writeFailed = !self.light.set(true) }
                 return
             }
             self.write(!self.lit)

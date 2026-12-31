@@ -1,5 +1,6 @@
-#if !CLI
 import AppKit
+import Carbon.HIToolbox
+#if !CLI
 import Sparkle
 #endif
 import Foundation
@@ -7,6 +8,31 @@ import IOKit.hidsystem
 
 let player = LightPlayer()
 let light = player.light
+
+func observeLightEvents() {
+    IOHIDManagerRegisterDeviceMatchingCallback(light.manager, { _, _, _, device in
+        if device == light.device { player.restoreSteadyLight() }
+    }, nil)
+    NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification,
+                                                       object: nil, queue: .main) { _ in
+        player.restoreSteadyLight()
+    }
+    guard CGPreflightListenEventAccess(), let tap = CGEvent.tapCreate(
+        tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
+        eventsOfInterest: 1 << CGEventType.flagsChanged.rawValue,
+        callback: { _, type, event, _ in
+            if type == .flagsChanged, event.getIntegerValueField(.keyboardEventKeycode) == kVK_CapsLock,
+               !event.flags.contains(.maskAlphaShift) {
+                // macOS can spend another 0.5 s distinguishing input switching from Caps Lock.
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(650)) {
+                    player.restoreSteadyLight()
+                }
+            }
+            return nil
+        }, userInfo: nil
+    ) else { return }
+    CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
+}
 
 #if !CLI
 class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
@@ -33,6 +59,7 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
         history.changed = { [weak self] in self?.settings.refreshKeys() }
         settings.monitoringChanged = { [weak self] in self?.updateMonitoring() }
         player.display = { [weak self] in self?.settings.lightChanged() }
+        observeLightEvents()
         poll()
         NotificationCenter.default.addObserver(self, selector: #selector(visibilityChanged),
                                                name: NSWindow.didChangeOcclusionStateNotification, object: window)
@@ -153,6 +180,7 @@ func watch() -> Never {
         source.resume()
         return source
     }
+    observeLightEvents()
     print("正在监听 Codex，按 Ctrl+C 停止")
     if light.device == nil { print("等待 Air75 V2 蓝牙连接") }
     player.didChange = { print(player.phase?.title ?? "空闲") }
