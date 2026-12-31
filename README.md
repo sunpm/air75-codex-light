@@ -32,7 +32,7 @@
 
 支持 Apple 芯片的 Mac，需 macOS 13 或更高版本。键盘通过蓝牙连接，无需更换原厂固件。
 
-使用 Homebrew 安装应用和 `air75` 命令行工具。
+Homebrew 会同时安装应用和 `air75` 命令行工具。如果之前用 ZIP 包安装过，先从菜单栏退出 Air75 Signal，将原来的应用移出「应用程序」，再运行下方命令。
 
 ```sh
 brew install --cask sunpm/tap/air75-signal
@@ -87,15 +87,15 @@ brew install --cask sunpm/tap/air75-signal
 
 ## 命令行
 
-通过 Homebrew 安装后，直接运行 `air75`。使用 ZIP 包时，在解压目录中运行 `./air75`。监听任务前先退出菜单栏应用，避免两边同时控制键盘。
+监听任务前先退出菜单栏应用，避免两边同时控制键盘。使用 ZIP 包时，请在解压目录中运行命令，并将开头的 `air75` 换成 `./air75`。
 
 | 命令 | 用途 |
 | --- | --- |
-| `./air75 watch` | 监听 Codex，按 Ctrl+C 停止 |
-| `./air75 demo` | 闪三次 |
-| `./air75 status` | 查看系统 Caps Lock 状态和指示灯值 |
-| `./air75 on` | 显示大写提示色 |
-| `./air75 off` | 恢复键盘原有灯效和大写提示 |
+| `air75 watch` | 监听 Codex，按 Ctrl+C 停止 |
+| `air75 demo` | 闪三次 |
+| `air75 status` | 查看系统 Caps Lock 状态和指示灯值 |
+| `air75 on` | 显示大写提示色 |
+| `air75 off` | 恢复键盘原有灯效和大写提示 |
 
 ## 从源码构建
 

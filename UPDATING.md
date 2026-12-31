@@ -4,7 +4,9 @@
 
 需要搭载 Apple 芯片的 Mac、macOS 13 或更高版本，以及通过蓝牙连接的 NuPhy Air75 V2。
 
-使用 Homebrew 安装。
+使用 Homebrew 可同时安装应用和 `air75` 命令行工具。
+
+如果之前用 ZIP 包安装过，先点击菜单栏的键盘图标，选择「退出 Air75 Signal」，将原来的应用暂时移出「应用程序」，再运行下方命令。
 
 ```sh
 brew install --cask sunpm/tap/air75-signal
