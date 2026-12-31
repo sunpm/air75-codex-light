@@ -153,8 +153,10 @@ class MenuApp: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
     }
 
     @objc private func showSettings() {
+        // A menu bar app can still be inactive when the menu action runs.
+        window.orderFrontRegardless()
+        window.makeKey()
         if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
-        window.makeKeyAndOrderFront(nil)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
